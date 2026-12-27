@@ -22,7 +22,7 @@
                         @csrf
                         <div class="mb-4">
                             <label class="form-label" for="resetEmail">Registered Email / Username</label>
-                            <input type="email" class="form-control" id="resetEmail" name="email" value="{{ old('email', 'admin@kothasphani.com') }}" required>
+                            <input type="email" class="form-control" id="resetEmail" name="email" value="{{ old('email') }}" required>
                         </div>
                         <button class="btn btn-primary w-100" type="submit">Send Reset OTP</button>
                     </form>

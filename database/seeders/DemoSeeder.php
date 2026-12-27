@@ -7,6 +7,7 @@ use App\Models\Employee;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductUnit;
 use App\Models\Setting;
 use App\Models\Shop;
 use Illuminate\Database\Seeder;
@@ -18,6 +19,24 @@ class DemoSeeder extends Seeder
     {
         $categories = ProductCategory::query()->pluck('id', 'name');
 
+        foreach ([
+            '500 ml Pouch',
+            '1 Litre Pack',
+            '400 g Cup',
+            '200 ml Pack',
+            '80 g Cup',
+            '200 g Pack',
+            '1 kg Pouch',
+            '300 g Pack',
+        ] as $unitName) {
+            ProductUnit::query()->firstOrCreate(
+                ['name' => $unitName],
+                ['code' => ProductUnit::nextCode(), 'status' => 'Active']
+            );
+        }
+
+        $units = ProductUnit::query()->pluck('id', 'name');
+
         $employees = collect([
             ['emp_code' => 'EMP-104', 'name' => 'Rajesh Kumar', 'phone' => '9876543210', 'username' => 'rajesh.k', 'pin' => '4829', 'printer_status' => 'Online', 'status' => 'Active'],
             ['emp_code' => 'EMP-105', 'name' => 'Suresh Verma', 'phone' => '9876511220', 'username' => 'suresh.v', 'pin' => '1234', 'printer_status' => 'Online', 'status' => 'Active'],
@@ -26,17 +45,18 @@ class DemoSeeder extends Seeder
         ])->map(fn ($row) => Employee::query()->firstOrCreate(['emp_code' => $row['emp_code']], $row))->keyBy('emp_code');
 
         $products = collect([
-            ['sku' => 'PRD-01', 'name' => 'Full Cream Milk', 'unit' => '500 ml Pouch', 'category' => 'Milk', 'mrp' => 34, 'price' => 32, 'status' => 'In Stock', 'image' => null],
-            ['sku' => 'PRD-02', 'name' => 'Toned Milk', 'unit' => '500 ml Pouch', 'category' => 'Milk', 'mrp' => 28, 'price' => 26, 'status' => 'In Stock', 'image' => null],
-            ['sku' => 'PRD-03', 'name' => 'Double Toned Milk', 'unit' => '1 Litre Pack', 'category' => 'Milk', 'mrp' => 50, 'price' => 48, 'status' => 'In Stock', 'image' => null],
-            ['sku' => 'PRD-04', 'name' => 'Fresh Farm Curd', 'unit' => '400 g Cup', 'category' => 'Milk', 'mrp' => 40, 'price' => 38, 'status' => 'In Stock', 'image' => 'assets/products/fresh-curd.jpg'],
-            ['sku' => 'PRD-05', 'name' => 'Masala Buttermilk', 'unit' => '200 ml Pack', 'category' => 'Milk', 'mrp' => 16, 'price' => 15, 'status' => 'In Stock', 'image' => null],
-            ['sku' => 'PRD-06', 'name' => 'Instant Poha Cup', 'unit' => '80 g Cup', 'category' => 'Instant Food', 'mrp' => 38, 'price' => 35, 'status' => 'In Stock', 'image' => 'assets/products/instant-poha.jpg'],
-            ['sku' => 'PRD-07', 'name' => 'Instant Upma Mix', 'unit' => '200 g Pack', 'category' => 'Instant Food', 'mrp' => 60, 'price' => 55, 'status' => 'In Stock', 'image' => 'assets/products/instant-upma.jpg'],
-            ['sku' => 'PRD-08', 'name' => 'Instant Idli & Dosa Batter', 'unit' => '1 kg Pouch', 'category' => 'Instant Food', 'mrp' => 90, 'price' => 85, 'status' => 'In Stock', 'image' => null],
-            ['sku' => 'PRD-09', 'name' => 'Ready-to-Eat Paneer Masala', 'unit' => '300 g Pack', 'category' => 'Instant Food', 'mrp' => 130, 'price' => 120, 'status' => 'Low Stock', 'image' => null],
-        ])->map(function ($row) use ($categories) {
+            ['sku' => 'PRD-101', 'name' => 'Full Cream Milk', 'unit' => '500 ml Pouch', 'category' => 'Milk', 'mrp' => 34, 'price' => 32, 'status' => 'In Stock', 'image' => null],
+            ['sku' => 'PRD-102', 'name' => 'Toned Milk', 'unit' => '500 ml Pouch', 'category' => 'Milk', 'mrp' => 28, 'price' => 26, 'status' => 'In Stock', 'image' => null],
+            ['sku' => 'PRD-103', 'name' => 'Double Toned Milk', 'unit' => '1 Litre Pack', 'category' => 'Milk', 'mrp' => 50, 'price' => 48, 'status' => 'In Stock', 'image' => null],
+            ['sku' => 'PRD-104', 'name' => 'Fresh Farm Curd', 'unit' => '400 g Cup', 'category' => 'Milk', 'mrp' => 40, 'price' => 38, 'status' => 'In Stock', 'image' => 'assets/products/fresh-curd.jpg'],
+            ['sku' => 'PRD-105', 'name' => 'Masala Buttermilk', 'unit' => '200 ml Pack', 'category' => 'Milk', 'mrp' => 16, 'price' => 15, 'status' => 'In Stock', 'image' => null],
+            ['sku' => 'PRD-106', 'name' => 'Instant Poha Cup', 'unit' => '80 g Cup', 'category' => 'Instant Food', 'mrp' => 38, 'price' => 35, 'status' => 'In Stock', 'image' => 'assets/products/instant-poha.jpg'],
+            ['sku' => 'PRD-107', 'name' => 'Instant Upma Mix', 'unit' => '200 g Pack', 'category' => 'Instant Food', 'mrp' => 60, 'price' => 55, 'status' => 'In Stock', 'image' => 'assets/products/instant-upma.jpg'],
+            ['sku' => 'PRD-108', 'name' => 'Instant Idli & Dosa Batter', 'unit' => '1 kg Pouch', 'category' => 'Instant Food', 'mrp' => 90, 'price' => 85, 'status' => 'In Stock', 'image' => null],
+            ['sku' => 'PRD-109', 'name' => 'Ready-to-Eat Paneer Masala', 'unit' => '300 g Pack', 'category' => 'Instant Food', 'mrp' => 130, 'price' => 120, 'status' => 'Low Stock', 'image' => null],
+        ])->map(function ($row) use ($categories, $units) {
             $row['category_id'] = $categories[$row['category']] ?? null;
+            $row['unit_id'] = $units[$row['unit']] ?? null;
             $product = Product::query()->firstOrCreate(['sku' => $row['sku']], $row);
             if ($product->mrp === null) {
                 $product->update(['mrp' => $row['mrp']]);
@@ -58,14 +78,14 @@ class DemoSeeder extends Seeder
         }
 
         $orders = [
-            ['receipt' => 'MD-2026-8812', 'at' => '2026-12-17 17:20:00', 'shop' => 'SHP-202', 'emp' => 'EMP-104', 'pay' => 'Credit', 'items' => ['PRD-01' => 20, 'PRD-04' => 10, 'PRD-02' => 15]],
-            ['receipt' => 'MD-2026-8839', 'at' => '2026-12-18 09:42:00', 'shop' => 'SHP-203', 'emp' => 'EMP-105', 'pay' => 'UPI', 'items' => ['PRD-01' => 24, 'PRD-05' => 20, 'PRD-06' => 12]],
-            ['receipt' => 'MD-2026-8840', 'at' => '2026-12-18 10:05:00', 'shop' => 'SHP-205', 'emp' => 'EMP-106', 'pay' => 'Cash', 'items' => ['PRD-02' => 30, 'PRD-04' => 8, 'PRD-07' => 6]],
-            ['receipt' => 'MD-2026-8841', 'at' => '2026-12-18 11:15:00', 'shop' => 'SHP-204', 'emp' => 'EMP-105', 'pay' => 'UPI', 'items' => ['PRD-01' => 40, 'PRD-03' => 20, 'PRD-08' => 10, 'PRD-09' => 6]],
-            ['receipt' => 'MD-2026-8842', 'at' => '2026-12-18 12:24:00', 'shop' => 'SHP-201', 'emp' => 'EMP-104', 'pay' => 'Cash', 'items' => ['PRD-01' => 20, 'PRD-04' => 10, 'PRD-06' => 4]],
-            ['receipt' => 'MD-2026-8843', 'at' => now()->setTime(8, 15)->toDateTimeString(), 'shop' => 'SHP-201', 'emp' => 'EMP-104', 'pay' => 'Cash', 'items' => ['PRD-01' => 18, 'PRD-02' => 12]],
-            ['receipt' => 'MD-2026-8844', 'at' => now()->setTime(9, 40)->toDateTimeString(), 'shop' => 'SHP-203', 'emp' => 'EMP-105', 'pay' => 'UPI', 'items' => ['PRD-04' => 16, 'PRD-07' => 8, 'PRD-05' => 10]],
-            ['receipt' => 'MD-2026-8845', 'at' => now()->setTime(10, 20)->toDateTimeString(), 'shop' => 'SHP-205', 'emp' => 'EMP-106', 'pay' => 'Cash', 'items' => ['PRD-02' => 20, 'PRD-06' => 6]],
+            ['receipt' => 'MD-2026-8812', 'at' => '2026-12-17 17:20:00', 'shop' => 'SHP-202', 'emp' => 'EMP-104', 'pay' => 'Credit', 'items' => ['PRD-101' => 20, 'PRD-104' => 10, 'PRD-102' => 15]],
+            ['receipt' => 'MD-2026-8839', 'at' => '2026-12-18 09:42:00', 'shop' => 'SHP-203', 'emp' => 'EMP-105', 'pay' => 'UPI', 'items' => ['PRD-101' => 24, 'PRD-105' => 20, 'PRD-106' => 12]],
+            ['receipt' => 'MD-2026-8840', 'at' => '2026-12-18 10:05:00', 'shop' => 'SHP-205', 'emp' => 'EMP-106', 'pay' => 'Cash', 'items' => ['PRD-102' => 30, 'PRD-104' => 8, 'PRD-107' => 6]],
+            ['receipt' => 'MD-2026-8841', 'at' => '2026-12-18 11:15:00', 'shop' => 'SHP-204', 'emp' => 'EMP-105', 'pay' => 'UPI', 'items' => ['PRD-101' => 40, 'PRD-103' => 20, 'PRD-108' => 10, 'PRD-109' => 6]],
+            ['receipt' => 'MD-2026-8842', 'at' => '2026-12-18 12:24:00', 'shop' => 'SHP-201', 'emp' => 'EMP-104', 'pay' => 'Cash', 'items' => ['PRD-101' => 20, 'PRD-104' => 10, 'PRD-106' => 4]],
+            ['receipt' => 'MD-2026-8843', 'at' => now()->setTime(8, 15)->toDateTimeString(), 'shop' => 'SHP-201', 'emp' => 'EMP-104', 'pay' => 'Cash', 'items' => ['PRD-101' => 18, 'PRD-102' => 12]],
+            ['receipt' => 'MD-2026-8844', 'at' => now()->setTime(9, 40)->toDateTimeString(), 'shop' => 'SHP-203', 'emp' => 'EMP-105', 'pay' => 'UPI', 'items' => ['PRD-104' => 16, 'PRD-107' => 8, 'PRD-105' => 10]],
+            ['receipt' => 'MD-2026-8845', 'at' => now()->setTime(10, 20)->toDateTimeString(), 'shop' => 'SHP-205', 'emp' => 'EMP-106', 'pay' => 'Cash', 'items' => ['PRD-102' => 20, 'PRD-106' => 6]],
         ];
 
         foreach ($orders as $row) {
@@ -115,7 +135,7 @@ class DemoSeeder extends Seeder
         Setting::putMany(['receipt_next' => '8846']);
 
         if (AuditLog::query()->doesntExist()) {
-            AuditLog::query()->create(['actor' => 'Admin Manager', 'action' => 'Updated Image', 'target' => 'Fresh Farm Curd (PRD-04)', 'detail' => 'Uploaded new studio photo']);
+            AuditLog::query()->create(['actor' => 'Admin Manager', 'action' => 'Updated Image', 'target' => 'Fresh Farm Curd (PRD-104)', 'detail' => 'Uploaded new studio photo']);
             AuditLog::query()->create(['actor' => 'Admin Manager', 'action' => 'PIN Reset', 'target' => 'Rajesh Kumar (EMP-104)', 'detail' => 'Sent new 4-digit PIN']);
         }
     }

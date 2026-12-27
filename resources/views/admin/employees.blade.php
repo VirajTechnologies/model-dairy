@@ -30,9 +30,9 @@
                         <td><code>{{ $employee->username }}</code></td>
                         <td><span class="badge {{ $employee->status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">{{ $employee->status }}</span></td>
                         <td class="text-nowrap">
-                            <button class="btn btn-soft-secondary btn-sm" type="button" onclick='viewEmployee(@json($employee))'>View</button>
-                            <button class="btn btn-soft-primary btn-sm" type="button" onclick='editEmployee(@json($employee))'>Edit</button>
-                            <form class="d-inline" method="POST" action="{{ route('admin.employees.toggle', $employee) }}">@csrf<button class="btn btn-soft-warning btn-sm">{{ $employee->status === 'Active' ? 'Deactivate' : 'Activate' }}</button></form>
+                            <button class="btn btn-soft-secondary btn-sm btn-icon" type="button" title="View" aria-label="View" onclick='viewEmployee(@json($employee))'><i class="ri-eye-line"></i></button>
+                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button" title="Edit" aria-label="Edit" onclick='editEmployee(@json($employee))'><i class="ri-pencil-line"></i></button>
+                            <form class="d-inline" method="POST" action="{{ route('admin.employees.toggle', $employee) }}">@csrf<button class="btn btn-soft-warning btn-sm btn-icon" title="{{ $employee->status === 'Active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $employee->status === 'Active' ? 'Deactivate' : 'Activate' }}"><i class="{{ $employee->status === 'Active' ? 'ri-toggle-fill' : 'ri-toggle-line' }}"></i></button></form>
                         </td>
                     </tr>
                 @endforeach
@@ -68,7 +68,7 @@
             <div class="modal-header"><h5 class="modal-title">Employee Details</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body" id="viewEmpBody"></div>
             <div class="modal-footer">
-                <form method="POST" id="resetPinForm">@csrf<button class="btn btn-soft-warning">Reset PIN</button></form>
+                <form method="POST" id="resetPinForm">@csrf<button class="btn btn-soft-warning btn-icon" title="Reset PIN" aria-label="Reset PIN"><i class="ri-key-2-line"></i></button></form>
                 <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>

@@ -26,7 +26,7 @@
                         <td>{{ inr($product->mrp) }}</td>
                         <td><strong>{{ inr($product->price) }}</strong></td>
                         <td><span class="badge {{ $product->status === 'In Stock' ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' }}">{{ $product->status }}</span></td>
-                        <td><button class="btn btn-soft-primary btn-sm" type="button" onclick='openEdit(@json($product))'>Edit / Image</button></td>
+                        <td><button class="btn btn-soft-primary btn-sm btn-icon" type="button" title="Edit" aria-label="Edit" onclick='openEdit(@json($product))'><i class="ri-pencil-line"></i></button></td>
                     </tr>
                 @endforeach
                 </tbody>
@@ -58,7 +58,15 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="col-md-6 mb-3"><label class="form-label">Pack / Unit *</label><input id="pUnit" name="unit" class="form-control" required /></div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Pack / Unit *</label>
+                        <select id="pUnit" name="unit_id" class="form-select" required>
+                            @foreach ($units as $unit)
+                                <option value="{{ $unit->id }}">{{ $unit->name }}{{ $unit->status === 'Inactive' ? ' (Inactive)' : '' }}</option>
+                            @endforeach
+                        </select>
+                        <div class="form-text"><a href="{{ route('admin.units') }}">Add or edit units</a></div>
+                    </div>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3"><label class="form-label">MRP (₹) *</label><input id="pMrp" name="mrp" class="form-control" type="number" min="1" step="0.01" required /></div>
@@ -89,12 +97,13 @@
     document.getElementById('prodMethod').value = 'PUT';
     document.getElementById('pName').value = p.name;
     document.getElementById('pCat').value = p.category_id;
-    document.getElementById('pUnit').value = p.unit;
+    document.getElementById('pUnit').value = p.unit_id;
     document.getElementById('pMrp').value = p.mrp;
     document.getElementById('pPrice').value = p.price;
     document.getElementById('pStatus').value = p.status;
     document.getElementById('pImgUrl').value = p.image || '';
-    document.getElementById('pImgPreview').src = p.image ? (p.image.startsWith('http') ? p.image : (@json(asset('')) + '/' + p.image.replace(/^\/+/, ''))) : fallback;
+    document.getElementById('pImgFile').value = '';
+    document.getElementById('pImgPreview').src = p.image_url || fallback;
     new bootstrap.Modal(document.getElementById('prodModal')).show();
   };
   document.getElementById('pImgFile').addEventListener('change', function (e) {

@@ -41,11 +41,6 @@
                         </div>
                     </div>
                     <div class="d-flex align-items-center">
-                        <div class="ms-1 header-item d-none d-sm-flex">
-                            <a href="{{ route('employee.login') }}" class="btn btn-soft-primary btn-sm">
-                                <i class="ri-smartphone-line align-middle me-1"></i> Employee App
-                            </a>
-                        </div>
                         <div class="dropdown ms-sm-3 header-item topbar-user">
                             <button type="button" class="btn" id="page-header-user-dropdown" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <span class="d-flex align-items-center">
@@ -94,6 +89,7 @@
                             $menu = [
                                 ['dashboard', 'admin.dashboard', 'ri-dashboard-2-line', 'Dashboard'],
                                 ['categories', 'admin.categories', 'ri-price-tag-3-line', 'Category Master'],
+                                ['units', 'admin.units', 'ri-ruler-line', 'Unit Master'],
                                 ['employees', 'admin.employees', 'ri-team-line', 'Employees'],
                                 ['products', 'admin.products', 'ri-shopping-bag-3-line', 'Products & Pricing'],
                                 ['shops', 'admin.shops', 'ri-store-2-line', 'Retail Shops'],
@@ -111,9 +107,6 @@
                             </li>
                         @endforeach
                         <li class="menu-title"><span>Quick Links</span></li>
-                        <li class="nav-item">
-                            <a class="nav-link menu-link" href="{{ route('employee.login') }}"><i class="ri-smartphone-line"></i> <span>Open Employee App</span></a>
-                        </li>
                         <li class="nav-item">
                             <form method="POST" action="{{ route('admin.logout') }}">
                                 @csrf

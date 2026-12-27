@@ -14,13 +14,13 @@
                         @csrf
                         <div class="mb-3">
                             <label for="adminUser" class="form-label">Username / Email</label>
-                            <input type="email" class="form-control" id="adminUser" name="email" value="{{ old('email', 'admin@kothasphani.com') }}" required>
+                            <input type="email" class="form-control" id="adminUser" name="email" value="{{ old('email') }}" required>
                         </div>
                         <div class="mb-3">
                             <div class="float-end"><a href="{{ route('admin.password.forgot') }}" class="text-muted">Forgot password?</a></div>
                             <label class="form-label" for="adminPass">Password</label>
                             <div class="position-relative auth-pass-inputgroup mb-3">
-                                <input type="password" class="form-control pe-5 password-input" name="password" value="Admin@123" id="adminPass" required>
+                                <input type="password" class="form-control pe-5 password-input" name="password" id="adminPass" required>
                                 <button class="btn btn-link position-absolute end-0 top-0 text-decoration-none text-muted password-addon" type="button" id="password-addon"><i class="ri-eye-fill align-middle"></i></button>
                             </div>
                         </div>
@@ -40,9 +40,6 @@
                     </form>
                 </div>
             </div>
-        </div>
-        <div class="mt-4 text-center">
-            <p class="mb-0">Field staff? <a href="{{ route('employee.login') }}" class="fw-semibold text-primary text-decoration-underline">Open Employee App</a></p>
         </div>
     </div>
 </div>

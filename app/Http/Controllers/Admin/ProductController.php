@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductUnit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,9 +16,13 @@ class ProductController extends Controller
 {
     public function index(): View
     {
+        $products = Product::query()->orderBy('sku')->get();
+        $products->each(fn (Product $product) => $product->setAttribute('image_url', $product->imageUrl()));
+
         return view('admin.products', [
-            'products' => Product::query()->orderBy('sku')->get(),
+            'products' => $products,
             'categories' => ProductCategory::query()->orderBy('code')->get(),
+            'units' => ProductUnit::query()->orderBy('code')->get(),
         ]);
     }
 
@@ -26,6 +31,7 @@ class ProductController extends Controller
         $data = $this->validated($request);
         unset($data['photo']);
         $data = $this->withCategoryName($data);
+        $data = $this->withUnitName($data);
         $data['sku'] = $this->nextSku();
         $data['image'] = $this->storeImage($request) ?: ($data['image'] ?? null);
 
@@ -40,6 +46,7 @@ class ProductController extends Controller
         $data = $this->validated($request);
         unset($data['photo']);
         $data = $this->withCategoryName($data);
+        $data = $this->withUnitName($data);
         $uploaded = $this->storeImage($request);
         if ($uploaded) {
             $data['image'] = $uploaded;
@@ -58,7 +65,7 @@ class ProductController extends Controller
         return $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'category_id' => ['required', 'exists:product_categories,id'],
-            'unit' => ['required', 'string', 'max:80'],
+            'unit_id' => ['required', 'exists:product_units,id'],
             'mrp' => ['required', 'numeric', 'min:1'],
             'price' => ['required', 'numeric', 'min:1', 'lte:mrp'],
             'status' => ['required', 'in:In Stock,Low Stock'],
@@ -71,6 +78,14 @@ class ProductController extends Controller
     {
         $category = ProductCategory::query()->findOrFail($data['category_id']);
         $data['category'] = $category->name;
+
+        return $data;
+    }
+
+    private function withUnitName(array $data): array
+    {
+        $unit = ProductUnit::query()->findOrFail($data['unit_id']);
+        $data['unit'] = $unit->name;
 
         return $data;
     }

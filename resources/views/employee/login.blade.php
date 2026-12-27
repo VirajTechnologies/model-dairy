@@ -37,7 +37,7 @@
               <span class="input-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </span>
-              <input id="empId" name="login" class="form-control" type="text" value="{{ old('login', 'EMP-104') }}" placeholder="e.g. EMP-104 or 9876543210" required />
+              <input id="empId" name="login" class="form-control" type="text" value="{{ old('login') }}" placeholder="e.g. EMP-104 or 9876543210" required />
             </div>
           </div>
 
@@ -47,7 +47,7 @@
               <span class="input-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
               </span>
-              <input id="empPin" name="pin" class="form-control" type="password" value="4829" placeholder="Enter PIN or Password" style="padding-right:64px;" required />
+              <input id="empPin" name="pin" class="form-control" type="password" placeholder="Enter PIN or Password" style="padding-right:64px;" required />
               <button type="button" class="pw-toggle" id="togglePw">SHOW</button>
             </div>
           </div>

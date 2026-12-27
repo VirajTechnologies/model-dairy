@@ -24,8 +24,8 @@
                         <td>{{ $category->products_count }}</td>
                         <td><span class="badge {{ $category->status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">{{ $category->status }}</span></td>
                         <td class="text-nowrap">
-                            <button class="btn btn-soft-primary btn-sm" type="button" onclick='editCategory(@json($category))'>Edit</button>
-                            <form class="d-inline" method="POST" action="{{ route('admin.categories.toggle', $category) }}">@csrf<button class="btn btn-soft-warning btn-sm">{{ $category->status === 'Active' ? 'Deactivate' : 'Activate' }}</button></form>
+                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button" title="Edit" aria-label="Edit" onclick='editCategory(@json($category))'><i class="ri-pencil-line"></i></button>
+                            <form class="d-inline" method="POST" action="{{ route('admin.categories.toggle', $category) }}">@csrf<button class="btn btn-soft-warning btn-sm btn-icon" title="{{ $category->status === 'Active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $category->status === 'Active' ? 'Deactivate' : 'Activate' }}"><i class="{{ $category->status === 'Active' ? 'ri-toggle-fill' : 'ri-toggle-line' }}"></i></button></form>
                         </td>
                     </tr>
                 @endforeach

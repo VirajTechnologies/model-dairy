@@ -8,7 +8,7 @@
         <div class="page-title-box d-sm-flex align-items-center justify-content-between">
             <h4 class="mb-sm-0">Reports & Sales Analytics</h4>
             <div class="d-flex gap-2">
-                <button class="btn btn-soft-secondary" onclick="window.print()">Print / PDF</button>
+                <button class="btn btn-soft-secondary btn-icon" title="Print / PDF" aria-label="Print / PDF" onclick="window.print()"><i class="ri-printer-line"></i></button>
                 <a class="btn btn-success" href="{{ route('admin.reports.export', ['tab' => $tab, 'from' => $from, 'to' => $to]) }}">Download Excel (.csv)</a>
             </div>
         </div>

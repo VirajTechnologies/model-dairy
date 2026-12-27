@@ -19,7 +19,7 @@ php artisan migrate
 php artisan db:seed
 ```
 
-`db:seed` loads only the required master data: admin login, settings, and categories.
+`db:seed` loads only the required master data: admin login, settings, categories, units, and the client product catalog. Existing product prices are not overwritten on later seed runs.
 
 4. Start the app:
 
@@ -31,7 +31,7 @@ Open `http://127.0.0.1:8000`. Apache can also serve `http://localhost/model-dair
 
 ## Demo seeder
 
-Demo data is never loaded by `php artisan db:seed`. Run it only when you need sample employees, products, shops, and orders:
+Demo data is never loaded by `php artisan db:seed`. Run it only when you need sample employees, extra demo products, shops, and orders:
 
 ```bash
 php artisan load:demo
@@ -82,7 +82,7 @@ php artisan route:cache
 php artisan view:cache
 ```
 
-`db:seed` loads only the admin user, settings, and category master. Do not run `php artisan load:demo` or `migrate:fresh` on live.
+`db:seed` loads the admin user, settings, category master, unit master, and client products. Existing product MRP and selling prices are left unchanged. While live is still in team testing and has no customers, `migrate:fresh --seed` can be used to rebuild. Do not run `php artisan load:demo` on live.
 
 Required GitHub Actions secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`.
 

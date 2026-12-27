@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\EmployeeController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductCategoryController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductUnitController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\ShopController as AdminShopController;
@@ -50,6 +51,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/categories', [ProductCategoryController::class, 'store'])->name('categories.store');
         Route::put('/categories/{productCategory}', [ProductCategoryController::class, 'update'])->name('categories.update');
         Route::post('/categories/{productCategory}/toggle', [ProductCategoryController::class, 'toggle'])->name('categories.toggle');
+        Route::get('/units', [ProductUnitController::class, 'index'])->name('units');
+        Route::post('/units', [ProductUnitController::class, 'store'])->name('units.store');
+        Route::put('/units/{productUnit}', [ProductUnitController::class, 'update'])->name('units.update');
+        Route::post('/units/{productUnit}/toggle', [ProductUnitController::class, 'toggle'])->name('units.toggle');
         Route::get('/employees', [EmployeeController::class, 'index'])->name('employees');
         Route::post('/employees', [EmployeeController::class, 'store'])->name('employees.store');
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');

@@ -41,7 +41,7 @@
             <div style="font-size:11px; color:var(--text-muted);">{{ $order->items_count }} Products</div>
             <div style="font-size:16px; font-weight:800;">{{ inr($order->total) }}</div>
           </div>
-          <a href="{{ route('employee.receipts.show', $order) }}" class="btn btn-soft btn-sm">🖨️ View / Reprint</a>
+          <a href="{{ route('employee.receipts.show', $order) }}" class="btn btn-soft btn-sm" title="View / Reprint" aria-label="View / Reprint">🖨️</a>
         </div>
       </div>
     @endforeach

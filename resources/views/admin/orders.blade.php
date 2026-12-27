@@ -28,9 +28,9 @@
                         <td><strong>{{ inr($order->total) }}</strong></td>
                         <td><span class="badge {{ $order->status === 'Voided' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}">{{ $order->status }}</span></td>
                         <td class="text-nowrap">
-                            <button class="btn btn-soft-secondary btn-sm" type="button" onclick='viewReceipt(@json($order))'>View</button>
+                            <button class="btn btn-soft-secondary btn-sm btn-icon" type="button" title="View" aria-label="View" onclick='viewReceipt(@json($order))'><i class="ri-eye-line"></i></button>
                             @if ($order->status !== 'Voided')
-                                <button class="btn btn-soft-danger btn-sm" type="button" onclick="openVoid({{ $order->id }}, '{{ $order->receipt_no }}')">Void</button>
+                                <button class="btn btn-soft-danger btn-sm btn-icon" type="button" title="Void" aria-label="Void" onclick="openVoid({{ $order->id }}, '{{ $order->receipt_no }}')"><i class="ri-close-circle-line"></i></button>
                             @endif
                         </td>
                     </tr>
@@ -79,7 +79,7 @@
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Thermal Receipt Copy</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body"><div id="receiptBody" class="receipt-preview"></div></div>
-            <div class="modal-footer"><button class="btn btn-primary" onclick="window.print()">Print</button><button class="btn btn-light" data-bs-dismiss="modal">Close</button></div>
+            <div class="modal-footer"><button class="btn btn-primary btn-icon" title="Print" aria-label="Print" onclick="window.print()"><i class="ri-printer-line"></i></button><button class="btn btn-light" data-bs-dismiss="modal">Close</button></div>
         </div>
     </div>
 </div>

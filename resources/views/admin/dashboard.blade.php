@@ -86,7 +86,7 @@
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <h4 class="card-title mb-0 flex-grow-1">Top Performing Employees</h4>
-                <a href="{{ route('admin.employees') }}" class="btn btn-soft-primary btn-sm">Manage</a>
+                <a href="{{ route('admin.employees') }}" class="btn btn-soft-primary btn-sm btn-icon" title="Manage" aria-label="Manage"><i class="ri-user-settings-line"></i></a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -112,7 +112,7 @@
         <div class="card">
             <div class="card-header d-flex align-items-center">
                 <h4 class="card-title mb-0 flex-grow-1">Recent Field Orders & Printed Receipts</h4>
-                <a href="{{ route('admin.orders') }}" class="btn btn-primary btn-sm">View All Orders</a>
+                <a href="{{ route('admin.orders') }}" class="btn btn-primary btn-sm btn-icon" title="View All Orders" aria-label="View All Orders"><i class="ri-eye-line"></i></a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">

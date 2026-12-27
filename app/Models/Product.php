@@ -14,6 +14,7 @@ class Product extends Model
         'category',
         'category_id',
         'unit',
+        'unit_id',
         'mrp',
         'price',
         'status',
@@ -33,6 +34,11 @@ class Product extends Model
         return $this->belongsTo(ProductCategory::class, 'category_id');
     }
 
+    public function productUnit(): BelongsTo
+    {
+        return $this->belongsTo(ProductUnit::class, 'unit_id');
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
@@ -48,6 +54,6 @@ class Product extends Model
             return $this->image;
         }
 
-        return asset($this->image);
+        return asset(ltrim($this->image, '/'));
     }
 }
