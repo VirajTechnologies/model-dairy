@@ -13,12 +13,25 @@
 </div>
 <div class="card">
     <div class="card-body">
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterUnitStatus">Status</label>
+                <select id="filterUnitStatus" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetUnitFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="unitTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Code</th><th>Unit</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                 @foreach ($units as $unit)
-                    <tr>
+                    <tr data-status="{{ $unit->status }}">
                         <td><strong>{{ $unit->code }}</strong></td>
                         <td>{{ $unit->name }}</td>
                         <td>{{ $unit->products_count }}</td>
@@ -52,7 +65,11 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#unitTable', { pageLength: 10 });
+  const unitTable = initDataTable('#unitTable', { pageLength: 10 });
+  bindListFilters('#unitTable', unitTable, {
+    reset: 'resetUnitFilters',
+    fields: [{ id: 'filterUnitStatus', attr: 'status' }]
+  });
   window.openCreate = function () {
     document.getElementById('unitModalTitle').textContent = 'Add Unit';
     document.getElementById('unitForm').action = @json(route('admin.units.store'));

@@ -16,12 +16,27 @@
 </div>
 <div class="card">
     <div class="card-body">
+        @php $cities = $shops->pluck('city')->filter()->unique()->sort()->values(); @endphp
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterShopCity">City</label>
+                <select id="filterShopCity" class="form-select">
+                    <option value="">All Cities</option>
+                    @foreach ($cities as $city)
+                        <option value="{{ $city }}">{{ $city }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetShopFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="shopTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Shop ID</th><th>Shop Name & Owner</th><th>City & Address</th><th>Orders</th><th>Total Purchases</th></tr></thead>
                 <tbody>
                 @foreach ($shops as $shop)
-                    <tr>
+                    <tr data-city="{{ $shop->city }}">
                         <td><strong>{{ $shop->shop_code }}</strong></td>
                         <td><strong>{{ $shop->name }}</strong><div class="text-muted fs-12">{{ $shop->owner }} • {{ $shop->phone }}</div></td>
                         <td><strong>{{ $shop->city }}</strong><div class="text-muted fs-12">{{ $shop->address }}</div></td>
@@ -55,5 +70,11 @@
 @endsection
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
-<script>initDataTable('#shopTable', { pageLength: 10 });</script>
+<script>
+  const shopTable = initDataTable('#shopTable', { pageLength: 10 });
+  bindListFilters('#shopTable', shopTable, {
+    reset: 'resetShopFilters',
+    fields: [{ id: 'filterShopCity', attr: 'city' }]
+  });
+</script>
 @endpush

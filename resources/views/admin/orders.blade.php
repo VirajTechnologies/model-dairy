@@ -13,12 +13,64 @@
 </div>
 <div class="card">
     <div class="card-body">
+        @php
+            $orderShops = $orders->pluck('shop.name')->filter()->unique()->sort()->values();
+            $orderEmployees = $orders->pluck('employee.name')->filter()->unique()->sort()->values();
+        @endphp
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterOrderFrom">From</label>
+                <input type="date" id="filterOrderFrom" class="form-control" />
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterOrderTo">To</label>
+                <input type="date" id="filterOrderTo" class="form-control" />
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterOrderShop">Shop</label>
+                <select id="filterOrderShop" class="form-select">
+                    <option value="">All Shops</option>
+                    @foreach ($orderShops as $shopName)
+                        <option value="{{ $shopName }}">{{ $shopName }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterOrderEmployee">Employee</label>
+                <select id="filterOrderEmployee" class="form-select">
+                    <option value="">All Employees</option>
+                    @foreach ($orderEmployees as $employeeName)
+                        <option value="{{ $employeeName }}">{{ $employeeName }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterOrderPayment">Payment</label>
+                <select id="filterOrderPayment" class="form-select">
+                    <option value="">All Modes</option>
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                    <option value="Credit">Credit</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterOrderStatus">Status</label>
+                <select id="filterOrderStatus" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Voided">Voided</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetOrderFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="ordTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Receipt #</th><th>Date & Time</th><th>Retail Shop</th><th>Field Employee</th><th>Items</th><th>Payment</th><th>Total (₹)</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                 @foreach ($orders as $order)
-                    <tr>
+                    <tr data-date="{{ $order->created_at->format('Y-m-d') }}" data-shop="{{ $order->shop?->name }}" data-employee="{{ $order->employee?->name }}" data-payment="{{ $order->payment_mode }}" data-status="{{ $order->status }}">
                         <td><strong class="text-primary">{{ $order->receipt_no }}</strong></td>
                         <td>{{ $order->created_at->format('Y-m-d H:i') }}</td>
                         <td><strong>{{ $order->shop?->name }}</strong></td>
@@ -87,7 +139,18 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#ordTable', { pageLength: 10 });
+  const ordTable = initDataTable('#ordTable', { pageLength: 10 });
+  bindListFilters('#ordTable', ordTable, {
+    reset: 'resetOrderFilters',
+    fields: [
+      { id: 'filterOrderFrom', attr: 'date', type: 'from' },
+      { id: 'filterOrderTo', attr: 'date', type: 'to' },
+      { id: 'filterOrderShop', attr: 'shop' },
+      { id: 'filterOrderEmployee', attr: 'employee' },
+      { id: 'filterOrderPayment', attr: 'payment' },
+      { id: 'filterOrderStatus', attr: 'status' }
+    ]
+  });
   window.openVoid = function (id, receipt) {
     document.getElementById('voidForm').action = @json(url('/admin/orders')) + '/' + id + '/void';
     document.getElementById('voidReceiptNo').value = receipt;

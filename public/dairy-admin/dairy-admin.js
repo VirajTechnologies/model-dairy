@@ -110,6 +110,54 @@ function destroyDataTable(selector) {
   }
 }
 
+const listFilterState = {};
+let listFilterSearchReady = false;
+
+function ensureListFilterSearch() {
+  if (listFilterSearchReady || !window.jQuery || !jQuery.fn || !jQuery.fn.dataTable) return;
+  jQuery.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+    const state = listFilterState[settings.nTable.id];
+    if (!state) return true;
+    const row = settings.aoData[dataIndex] && settings.aoData[dataIndex].nTr;
+    if (!row) return true;
+    return (state.fields || []).every(function (field) {
+      const el = document.getElementById(field.id);
+      if (!el || !el.value) return true;
+      const rowValue = row.getAttribute('data-' + field.attr) || '';
+      if (field.type === 'from') return rowValue >= el.value;
+      if (field.type === 'to') return rowValue <= el.value;
+      return rowValue === el.value;
+    });
+  });
+  listFilterSearchReady = true;
+}
+
+function bindListFilters(tableSelector, table, options) {
+  if (!table) return;
+  const tableId = String(tableSelector).replace('#', '');
+  ensureListFilterSearch();
+  listFilterState[tableId] = options || { fields: [] };
+  function apply() {
+    table.draw();
+  }
+  (options.fields || []).forEach(function (field) {
+    const el = document.getElementById(field.id);
+    if (!el) return;
+    el.addEventListener('change', apply);
+    if (el.type === 'date') el.addEventListener('input', apply);
+  });
+  const reset = document.getElementById(options.reset);
+  if (reset) {
+    reset.addEventListener('click', function () {
+      (options.fields || []).forEach(function (field) {
+        const el = document.getElementById(field.id);
+        if (el) el.value = '';
+      });
+      apply();
+    });
+  }
+}
+
 function getReceiptSettings() {
   try {
     const raw = localStorage.getItem('kp_settings');

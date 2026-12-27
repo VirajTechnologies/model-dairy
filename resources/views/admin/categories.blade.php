@@ -13,12 +13,25 @@
 </div>
 <div class="card">
     <div class="card-body">
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterCategoryStatus">Status</label>
+                <select id="filterCategoryStatus" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetCategoryFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="categoryTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Code</th><th>Category</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                 @foreach ($categories as $category)
-                    <tr>
+                    <tr data-status="{{ $category->status }}">
                         <td><strong>{{ $category->code }}</strong></td>
                         <td>{{ $category->name }}</td>
                         <td>{{ $category->products_count }}</td>
@@ -52,7 +65,11 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#categoryTable', { pageLength: 10 });
+  const categoryTable = initDataTable('#categoryTable', { pageLength: 10 });
+  bindListFilters('#categoryTable', categoryTable, {
+    reset: 'resetCategoryFilters',
+    fields: [{ id: 'filterCategoryStatus', attr: 'status' }]
+  });
   window.openCreate = function () {
     document.getElementById('categoryModalTitle').textContent = 'Add Category';
     document.getElementById('categoryForm').action = @json(route('admin.categories.store'));

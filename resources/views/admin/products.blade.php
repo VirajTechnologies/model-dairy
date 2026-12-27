@@ -13,12 +13,43 @@
 </div>
 <div class="card">
     <div class="card-body">
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterCategory">Category</label>
+                <select id="filterCategory" class="form-select">
+                    <option value="">All Categories</option>
+                    @foreach ($categories as $category)
+                        <option value="{{ $category->name }}">{{ $category->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterUnit">Pack / Unit</label>
+                <select id="filterUnit" class="form-select">
+                    <option value="">All Units</option>
+                    @foreach ($units as $unit)
+                        <option value="{{ $unit->name }}">{{ $unit->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterStatus">Stock Status</label>
+                <select id="filterStatus" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="In Stock">In Stock</option>
+                    <option value="Low Stock">Low Stock</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetProductFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="prodTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>SKU</th><th>Product & Image</th><th>Category</th><th>Pack / Unit</th><th>MRP (₹)</th><th>Selling Price (₹)</th><th>Status</th><th>Action</th></tr></thead>
                 <tbody>
                 @foreach ($products as $product)
-                    <tr>
+                    <tr data-category="{{ $product->category }}" data-unit="{{ $product->unit }}" data-status="{{ $product->status }}">
                         <td><strong>{{ $product->sku }}</strong></td>
                         <td><div class="d-flex align-items-center gap-2"><img class="prod-thumb" src="{{ $product->imageUrl() }}" alt="{{ $product->name }}"><strong>{{ $product->name }}</strong></div></td>
                         <td><span class="badge bg-primary-subtle text-primary">{{ $product->category }}</span></td>
@@ -82,8 +113,16 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#prodTable', { pageLength: 10 });
+  const prodTable = initDataTable('#prodTable', { pageLength: 10 });
   const fallback = @json(asset('assets/logo.jpg'));
+  bindListFilters('#prodTable', prodTable, {
+    reset: 'resetProductFilters',
+    fields: [
+      { id: 'filterCategory', attr: 'category' },
+      { id: 'filterUnit', attr: 'unit' },
+      { id: 'filterStatus', attr: 'status' }
+    ]
+  });
   window.openCreate = function () {
     document.getElementById('modalTitle').textContent = 'Add New Product';
     document.getElementById('prodForm').action = @json(route('admin.products.store'));

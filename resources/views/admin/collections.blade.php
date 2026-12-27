@@ -18,13 +18,27 @@
 </div>
 <div class="card">
     <div class="card-body">
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterCreditAging">Aging</label>
+                <select id="filterCreditAging" class="form-select">
+                    <option value="">All Aging</option>
+                    <option value="Current">Current</option>
+                    <option value="7+ Days">7+ Days</option>
+                    <option value="15+ Days">15+ Days</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetCreditFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="creditTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Shop ID</th><th>Retail Shop & Owner</th><th>Last Payment</th><th>Aging</th><th>Pending Due (₹)</th></tr></thead>
                 <tbody>
                 @foreach ($shops as $shop)
                     @php $aging = $shop->agingLabel(); @endphp
-                    <tr>
+                    <tr data-aging="{{ $aging }}">
                         <td><strong>{{ $shop->shop_code }}</strong></td>
                         <td><strong>{{ $shop->name }}</strong><div class="text-muted fs-12">{{ $shop->owner }}</div></td>
                         <td>{{ optional($shop->last_paid_on)->format('Y-m-d') ?: '—' }}</td>
@@ -40,12 +54,55 @@
 <div class="card">
     <div class="card-header d-flex align-items-center"><h4 class="card-title mb-0 flex-grow-1">Recent Collections</h4><span class="badge bg-primary-subtle text-primary">Employee settlements</span></div>
     <div class="card-body">
+        @php
+            $collectionShops = $collections->pluck('shop.name')->filter()->unique()->sort()->values();
+            $collectors = $collections->map(fn ($collection) => $collection->collectorName())->filter()->unique()->sort()->values();
+        @endphp
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterCollectionFrom">From</label>
+                <input type="date" id="filterCollectionFrom" class="form-control" />
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterCollectionTo">To</label>
+                <input type="date" id="filterCollectionTo" class="form-control" />
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterCollectionShop">Shop</label>
+                <select id="filterCollectionShop" class="form-select">
+                    <option value="">All Shops</option>
+                    @foreach ($collectionShops as $shopName)
+                        <option value="{{ $shopName }}">{{ $shopName }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterCollectionBy">Collected By</label>
+                <select id="filterCollectionBy" class="form-select">
+                    <option value="">All Collectors</option>
+                    @foreach ($collectors as $collector)
+                        <option value="{{ $collector }}">{{ $collector }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <label class="form-label" for="filterCollectionMode">Mode</label>
+                <select id="filterCollectionMode" class="form-select">
+                    <option value="">All Modes</option>
+                    <option value="Cash">Cash</option>
+                    <option value="UPI">UPI</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetCollectionFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="collectionLogTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Date</th><th>Shop</th><th>Collected By</th><th>Mode</th><th>Amount</th><th>Notes</th></tr></thead>
                 <tbody>
                 @foreach ($collections as $collection)
-                    <tr>
+                    <tr data-date="{{ $collection->collected_at->format('Y-m-d') }}" data-shop="{{ $collection->shop?->name }}" data-collector="{{ $collection->collectorName() }}" data-mode="{{ $collection->payment_mode }}">
                         <td>{{ $collection->collected_at->format('Y-m-d H:i') }}</td>
                         <td>{{ $collection->shop?->name }}</td>
                         <td>{{ $collection->collectorName() }}</td>
@@ -63,10 +120,24 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#creditTable', { pageLength: 10 });
-  initDataTable('#collectionLogTable', {
+  const creditTable = initDataTable('#creditTable', { pageLength: 10 });
+  bindListFilters('#creditTable', creditTable, {
+    reset: 'resetCreditFilters',
+    fields: [{ id: 'filterCreditAging', attr: 'aging' }]
+  });
+  const collectionLogTable = initDataTable('#collectionLogTable', {
     pageLength: 10,
     language: { emptyTable: 'No collections recorded yet' }
+  });
+  bindListFilters('#collectionLogTable', collectionLogTable, {
+    reset: 'resetCollectionFilters',
+    fields: [
+      { id: 'filterCollectionFrom', attr: 'date', type: 'from' },
+      { id: 'filterCollectionTo', attr: 'date', type: 'to' },
+      { id: 'filterCollectionShop', attr: 'shop' },
+      { id: 'filterCollectionBy', attr: 'collector' },
+      { id: 'filterCollectionMode', attr: 'mode' }
+    ]
   });
 </script>
 @endpush

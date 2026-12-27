@@ -19,12 +19,25 @@
 </div>
 <div class="card">
     <div class="card-body">
+        <div class="row g-2 align-items-end mb-3 list-filters">
+            <div class="col-sm-6 col-xl-3">
+                <label class="form-label" for="filterEmployeeStatus">Status</label>
+                <select id="filterEmployeeStatus" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                </select>
+            </div>
+            <div class="col-sm-6 col-xl-2">
+                <button type="button" id="resetEmployeeFilters" class="btn btn-light w-100">Reset</button>
+            </div>
+        </div>
         <div class="table-responsive">
             <table id="empTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Emp ID</th><th>Name & Phone</th><th>App Username</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>
                 @foreach ($employees as $employee)
-                    <tr>
+                    <tr data-status="{{ $employee->status }}">
                         <td><strong>{{ $employee->emp_code }}</strong></td>
                         <td><strong>{{ $employee->name }}</strong><div class="text-muted fs-12">{{ $employee->phone }}</div></td>
                         <td><code>{{ $employee->username }}</code></td>
@@ -78,7 +91,11 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#empTable', { pageLength: 10 });
+  const empTable = initDataTable('#empTable', { pageLength: 10 });
+  bindListFilters('#empTable', empTable, {
+    reset: 'resetEmployeeFilters',
+    fields: [{ id: 'filterEmployeeStatus', attr: 'status' }]
+  });
   const empModal = new bootstrap.Modal(document.getElementById('empModal'));
   const viewModal = new bootstrap.Modal(document.getElementById('viewEmpModal'));
   window.openCreate = function () {
