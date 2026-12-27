@@ -65,11 +65,25 @@ Admin login comes from `DatabaseSeeder`:
 
 ## Live server
 
+GitHub Actions deploys `main` to Hostinger over SSH:
+
+`domains/sage-orchid-salamander-50.hostingersite.com/public_html`
+
+Keep the live `.env` on the server. The workflow never uploads or overwrites it.
+
+Each deploy runs:
+
 ```bash
 php artisan migrate --force
 php artisan db:seed --force
+php artisan optimize:clear
+php artisan config:cache
+php artisan route:cache
+php artisan view:cache
 ```
 
-This seeds the admin user, settings, and category master only. Run `php artisan load:demo` only if you also want sample demo data.
+`db:seed` loads only the admin user, settings, and category master. Do not run `php artisan load:demo` or `migrate:fresh` on live.
 
-Point the live domain document root at `public/` when possible.
+Required GitHub Actions secrets: `SSH_HOST`, `SSH_PORT`, `SSH_USER`, `SSH_PRIVATE_KEY`.
+
+The site document root is `public_html`. The root `index.php` and `.htaccess` send requests into `public/`. Pointing the domain at `public/` is still preferred when Hostinger allows it.
