@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Models\Product;
+use App\Models\ProductCategory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
+
+class ProductController extends Controller
+{
+    public function index(): View
+    {
+        return view('admin.products', [
+            'products' => Product::query()->orderBy('sku')->get(),
+            'categories' => ProductCategory::query()->orderBy('code')->get(),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        unset($data['photo']);
+        $data = $this->withCategoryName($data);
+        $data['sku'] = $this->nextSku();
+        $data['image'] = $this->storeImage($request) ?: ($data['image'] ?? null);
+
+        $product = Product::query()->create($data);
+        AuditLog::record('Created Product', $product->sku, $product->name);
+
+        return back()->with('success', 'Product added and synced to mobile app!');
+    }
+
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        $data = $this->validated($request);
+        unset($data['photo']);
+        $data = $this->withCategoryName($data);
+        $uploaded = $this->storeImage($request);
+        if ($uploaded) {
+            $data['image'] = $uploaded;
+        } elseif ($request->filled('image')) {
+            $data['image'] = $request->string('image')->toString();
+        }
+
+        $product->update($data);
+        AuditLog::record('Updated Product', $product->sku, $product->name);
+
+        return back()->with('success', 'Product & image updated and synced to mobile app!');
+    }
+
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'category_id' => ['required', 'exists:product_categories,id'],
+            'unit' => ['required', 'string', 'max:80'],
+            'mrp' => ['required', 'numeric', 'min:1'],
+            'price' => ['required', 'numeric', 'min:1', 'lte:mrp'],
+            'status' => ['required', 'in:In Stock,Low Stock'],
+            'image' => ['nullable', 'string', 'max:255'],
+            'photo' => ['nullable', 'image', 'max:2048'],
+        ]);
+    }
+
+    private function withCategoryName(array $data): array
+    {
+        $category = ProductCategory::query()->findOrFail($data['category_id']);
+        $data['category'] = $category->name;
+
+        return $data;
+    }
+
+    private function storeImage(Request $request): ?string
+    {
+        if (! $request->hasFile('photo')) {
+            return null;
+        }
+
+        $path = $request->file('photo')->store('products', 'public');
+
+        return 'storage/'.$path;
+    }
+
+    private function nextSku(): string
+    {
+        $max = Product::query()->pluck('sku')->map(fn ($sku) => (int) str_replace('PRD-', '', $sku))->max();
+
+        return 'PRD-'.str_pad((string) (($max ?: 0) + 1), 2, '0', STR_PAD_LEFT);
+    }
+}

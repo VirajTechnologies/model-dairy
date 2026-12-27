@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Employee;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\Shop;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class ReportController extends Controller
+{
+    public function index(Request $request): View
+    {
+        [$from, $to, $tab] = $this->range($request);
+        $report = $this->build($tab, $from, $to);
+
+        return view('admin.reports', compact('from', 'to', 'tab', 'report'));
+    }
+
+    public function export(Request $request): StreamedResponse
+    {
+        [$from, $to, $tab] = $this->range($request);
+        $report = $this->build($tab, $from, $to);
+
+        return response()->streamDownload(function () use ($report) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, $report['headers']);
+            foreach ($report['rows'] as $row) {
+                fputcsv($out, $row);
+            }
+            fclose($out);
+        }, $report['filename']);
+    }
+
+    private function range(Request $request): array
+    {
+        $from = $request->date('from')?->toDateString() ?: now()->startOfMonth()->toDateString();
+        $to = $request->date('to')?->toDateString() ?: now()->toDateString();
+        $tab = $request->string('tab')->toString() ?: 'employee';
+
+        return [$from, $to, $tab];
+    }
+
+    private function confirmed($from, $to)
+    {
+        return Order::query()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
+    }
+
+    private function build(string $tab, string $from, string $to): array
+    {
+        return match ($tab) {
+            'product' => $this->productReport($from, $to),
+            'shop' => $this->shopReport($from, $to),
+            'date' => $this->dateReport($from, $to),
+            'payment' => $this->paymentReport($from, $to),
+            default => $this->employeeReport($from, $to),
+        };
+    }
+
+    private function employeeReport(string $from, string $to): array
+    {
+        $rows = Employee::query()->orderBy('emp_code')->get()->map(function (Employee $employee) use ($from, $to) {
+            $orders = $employee->orders()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
+
+            return [
+                $employee->emp_code,
+                $employee->name,
+                $orders->count(),
+                (float) (clone $orders)->whereDate('created_at', today())->sum('total'),
+                (float) $orders->sum('total'),
+            ];
+        })->all();
+
+        return [
+            'filename' => 'employee-sales-report.csv',
+            'headers' => ['Employee ID', 'Employee Name', 'Orders', 'Today Sales (₹)', 'Period Sales (₹)'],
+            'rows' => $rows,
+        ];
+    }
+
+    private function productReport(string $from, string $to): array
+    {
+        $sold = OrderItem::query()
+            ->selectRaw('product_id, SUM(qty) as qty_sold, SUM(amount) as revenue')
+            ->whereHas('order', fn ($q) => $q->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to))
+            ->groupBy('product_id')
+            ->get()
+            ->keyBy('product_id');
+
+        $rows = Product::query()->orderBy('sku')->get()->map(function (Product $product) use ($sold) {
+            $row = $sold->get($product->id);
+
+            return [
+                $product->sku,
+                $product->name,
+                $product->category,
+                (int) ($row->qty_sold ?? 0),
+                (float) $product->mrp,
+                (float) $product->price,
+                (float) ($row->revenue ?? 0),
+            ];
+        })->all();
+
+        return [
+            'filename' => 'product-sales-report.csv',
+            'headers' => ['SKU', 'Product Name', 'Category', 'Qty Sold', 'MRP (₹)', 'Selling Price (₹)', 'Total Revenue (₹)'],
+            'rows' => $rows,
+        ];
+    }
+
+    private function shopReport(string $from, string $to): array
+    {
+        $rows = Shop::query()->orderBy('shop_code')->get()->map(function (Shop $shop) use ($from, $to) {
+            $orders = $shop->orders()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
+
+            return [
+                $shop->shop_code,
+                $shop->name,
+                $shop->city,
+                $orders->count(),
+                (float) $orders->sum('total'),
+            ];
+        })->all();
+
+        return [
+            'filename' => 'shop-purchase-report.csv',
+            'headers' => ['Shop ID', 'Retail Shop Name', 'City', 'Orders', 'Total Purchases (₹)'],
+            'rows' => $rows,
+        ];
+    }
+
+    private function dateReport(string $from, string $to): array
+    {
+        $rows = $this->confirmed($from, $to)
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as orders_count, COUNT(DISTINCT employee_id) as employees_count, SUM(total) as gross')
+            ->groupBy('day')
+            ->orderBy('day')
+            ->get()
+            ->map(fn ($row) => [$row->day, 'Daily', $row->orders_count, $row->employees_count, (float) $row->gross])
+            ->all();
+
+        return [
+            'filename' => 'date-wise-sales-report.csv',
+            'headers' => ['Period / Date', 'Granularity', 'Total Orders', 'Active Employees', 'Gross Sales (₹)'],
+            'rows' => $rows,
+        ];
+    }
+
+    private function paymentReport(string $from, string $to): array
+    {
+        $total = (float) $this->confirmed($from, $to)->sum('total');
+        $rows = $this->confirmed($from, $to)
+            ->selectRaw('payment_mode, COUNT(*) as orders_count, SUM(total) as amount')
+            ->groupBy('payment_mode')
+            ->get()
+            ->map(function ($row) use ($total) {
+                $share = $total > 0 ? round(((float) $row->amount / $total) * 100).'%' : '0%';
+
+                return [$row->payment_mode, $row->orders_count, $share, (float) $row->amount];
+            })->all();
+
+        return [
+            'filename' => 'payment-mode-report.csv',
+            'headers' => ['Payment Mode', 'Orders Count', 'Share (%)', 'Total Amount (₹)'],
+            'rows' => $rows,
+        ];
+    }
+}
