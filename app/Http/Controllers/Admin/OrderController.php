@@ -4,21 +4,76 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Employee;
 use App\Models\Order;
+use App\Models\Shop;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
+use Yajra\DataTables\Facades\DataTables;
 
 class OrderController extends Controller
 {
     public function index(): View
     {
         return view('admin.orders', [
-            'orders' => Order::query()->with(['shop', 'employee', 'items'])->latest()->get(),
             'auditLogs' => AuditLog::query()->latest()->limit(20)->get(),
+            'orderShops' => Shop::query()->orderBy('name')->pluck('name'),
+            'orderEmployees' => Employee::query()->orderBy('name')->pluck('name'),
         ]);
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $query = Order::query()->with(['shop', 'employee', 'items']);
+
+        if ($request->filled('from')) {
+            $query->whereDate('created_at', '>=', $request->string('from')->toString());
+        }
+        if ($request->filled('to')) {
+            $query->whereDate('created_at', '<=', $request->string('to')->toString());
+        }
+        if ($request->filled('shop')) {
+            $shop = $request->string('shop')->toString();
+            $query->whereHas('shop', fn ($shops) => $shops->where('name', $shop));
+        }
+        if ($request->filled('employee')) {
+            $employee = $request->string('employee')->toString();
+            $query->whereHas('employee', fn ($employees) => $employees->where('name', $employee));
+        }
+        if ($request->filled('payment')) {
+            $query->where('payment_mode', $request->string('payment')->toString());
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        return DataTables::eloquent($query)
+            ->addColumn('shop_name', fn (Order $order) => $order->shop?->name)
+            ->addColumn('employee_name', fn (Order $order) => $order->employee?->name)
+            ->filterColumn('shop_name', function ($orders, $keyword) {
+                $orders->whereHas('shop', fn ($shops) => $shops->where('name', 'like', '%'.$keyword.'%'));
+            })
+            ->filterColumn('employee_name', function ($orders, $keyword) {
+                $orders->whereHas('employee', fn ($employees) => $employees->where('name', 'like', '%'.$keyword.'%'));
+            })
+            ->orderColumn('shop_name', function ($orders, $direction) {
+                $orders->orderBy(
+                    Shop::query()->select('name')->whereColumn('shops.id', 'orders.shop_id'),
+                    $direction
+                );
+            })
+            ->orderColumn('employee_name', function ($orders, $direction) {
+                $orders->orderBy(
+                    Employee::query()->select('name')->whereColumn('employees.id', 'orders.employee_id'),
+                    $direction
+                );
+            })
+            ->escapeColumns([])
+            ->make(true);
     }
 
     public function void(Request $request, Order $order): RedirectResponse

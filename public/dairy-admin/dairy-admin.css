@@ -336,18 +336,6 @@ body {
   color: #212529;
 }
 
-.dairy-toast {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 1080;
-  display: none;
-}
-
-.dairy-toast.show {
-  display: block;
-}
-
 .table .form-select-sm {
   min-width: 150px;
 }

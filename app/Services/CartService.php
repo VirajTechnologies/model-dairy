@@ -26,10 +26,16 @@ class CartService
 
     public function putItems(int $shopId, array $quantities): void
     {
+        $activeIds = Product::query()
+            ->where('availability', 'Active')
+            ->whereIn('id', array_keys($quantities))
+            ->pluck('id')
+            ->all();
+
         $items = [];
         foreach ($quantities as $productId => $qty) {
             $qty = (int) $qty;
-            if ($qty > 0) {
+            if ($qty > 0 && in_array((int) $productId, $activeIds, true)) {
                 $items[(int) $productId] = $qty;
             }
         }
@@ -49,7 +55,7 @@ class CartService
     {
         $cart = $this->get();
         $productIds = array_keys($cart['items'] ?? []);
-        $products = Product::query()->whereIn('id', $productIds)->get()->keyBy('id');
+        $products = Product::query()->where('availability', 'Active')->whereIn('id', $productIds)->get()->keyBy('id');
 
         $lines = [];
         $subtotal = 0;

@@ -17,7 +17,7 @@
     <link href="{{ asset('admin-theme/assets/css/custom.min.css') }}" rel="stylesheet" type="text/css" />
     <link href="{{ asset('dairy-admin/dairy-admin.css') }}" rel="stylesheet" type="text/css" />
 </head>
-<body data-page="@yield('page')" data-flash="{{ session('success') ?: ($errors->first() ?: '') }}">
+<body data-page="@yield('page')" data-flash="{{ session('success') ?: ($errors->first() ?: '') }}" data-flash-type="{{ session('success') ? 'success' : ($errors->any() ? 'danger' : '') }}">
     <div id="layout-wrapper">
         <header id="page-topbar">
             <div class="layout-width">
@@ -138,7 +138,16 @@
     </div>
 
     <button onclick="topFunction()" class="btn btn-danger btn-icon" id="back-to-top"><i class="ri-arrow-up-line"></i></button>
-    <div id="dairyToast" class="dairy-toast"><div class="alert alert-dark shadow mb-0" role="alert"></div></div>
+    <div class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090">
+        <div id="adminToast" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header">
+                <img src="{{ asset('assets/logo.jpg') }}" class="rounded me-2" alt="" height="18">
+                <strong class="me-auto" id="adminToastTitle">Success</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body" id="adminToastMessage"></div>
+        </div>
+    </div>
 
     <script src="{{ asset('admin-theme/assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('admin-theme/assets/libs/simplebar/simplebar.min.js') }}"></script>

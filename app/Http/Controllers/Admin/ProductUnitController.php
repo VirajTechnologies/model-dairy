@@ -5,20 +5,33 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ProductUnit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class ProductUnitController extends Controller
 {
     public function index(): View
     {
-        return view('admin.units', [
-            'units' => ProductUnit::query()->withCount('products')->orderBy('code')->get(),
-        ]);
+        return view('admin.units');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function data(Request $request): JsonResponse
+    {
+        $query = ProductUnit::query()->withCount('products');
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        return DataTables::eloquent($query)
+            ->escapeColumns([])
+            ->make(true);
+    }
+
+    public function store(Request $request): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request);
         $data['code'] = ProductUnit::nextCode();
@@ -26,15 +39,29 @@ class ProductUnitController extends Controller
         $unit = ProductUnit::query()->create($data);
         AuditLog::record('Created Unit', $unit->code, $unit->name);
 
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Unit master saved.',
+                'unit' => $unit,
+            ]);
+        }
+
         return back()->with('success', 'Unit master saved.');
     }
 
-    public function update(Request $request, ProductUnit $productUnit): RedirectResponse
+    public function update(Request $request, ProductUnit $productUnit): RedirectResponse|JsonResponse
     {
         $data = $this->validated($request, $productUnit->id);
         $productUnit->update($data);
         $productUnit->products()->update(['unit' => $productUnit->name]);
         AuditLog::record('Updated Unit', $productUnit->code, $productUnit->name);
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Unit master updated.',
+                'unit' => $productUnit->fresh(),
+            ]);
+        }
 
         return back()->with('success', 'Unit master updated.');
     }

@@ -57,6 +57,7 @@ class DemoSeeder extends Seeder
         ])->map(function ($row) use ($categories, $units) {
             $row['category_id'] = $categories[$row['category']] ?? null;
             $row['unit_id'] = $units[$row['unit']] ?? null;
+            $row['availability'] = 'Active';
             $product = Product::query()->firstOrCreate(['sku' => $row['sku']], $row);
             if ($product->mrp === null) {
                 $product->update(['mrp' => $row['mrp']]);

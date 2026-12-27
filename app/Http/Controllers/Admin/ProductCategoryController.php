@@ -5,17 +5,30 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ProductCategory;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class ProductCategoryController extends Controller
 {
     public function index(): View
     {
-        return view('admin.categories', [
-            'categories' => ProductCategory::query()->withCount('products')->orderBy('code')->get(),
-        ]);
+        return view('admin.categories');
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $query = ProductCategory::query()->withCount('products');
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        return DataTables::eloquent($query)
+            ->escapeColumns([])
+            ->make(true);
     }
 
     public function store(Request $request): RedirectResponse

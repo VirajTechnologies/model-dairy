@@ -53,20 +53,18 @@ const ADMIN_DATA = {
   }
 };
 
-function showAdminToast(msg) {
-  const toast = document.getElementById('dairyToast');
-  if (!toast) return;
-  toast.querySelector('.alert').textContent = msg;
-  toast.classList.add('show');
-  clearTimeout(window.__admToast);
-  window.__admToast = setTimeout(function () {
-    toast.classList.remove('show');
-  }, 2600);
+function showAdminToast(msg, type) {
+  const toastEl = document.getElementById('adminToast');
+  if (!toastEl || !window.bootstrap) return;
+  const isError = type === 'danger';
+  document.getElementById('adminToastTitle').textContent = isError ? 'Error' : 'Success';
+  document.getElementById('adminToastMessage').textContent = msg;
+  bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 4000 }).show();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
   const flash = document.body.getAttribute('data-flash');
-  if (flash) showAdminToast(flash);
+  if (flash) showAdminToast(flash, document.body.getAttribute('data-flash-type') || 'success');
 });
 
 function downloadCSV(filename, rows) {
@@ -86,6 +84,17 @@ function formatINR(value) {
   return '₹' + Number(value || 0).toLocaleString('en-IN');
 }
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, function (ch) {
+    return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+  });
+}
+
+function csrfToken() {
+  const meta = document.querySelector('meta[name="csrf-token"]');
+  return meta ? meta.getAttribute('content') : '';
+}
+
 function initDataTable(selector, options) {
   if (!window.jQuery || !jQuery.fn || !jQuery.fn.DataTable) return null;
   const $table = jQuery(selector);
@@ -98,9 +107,68 @@ function initDataTable(selector, options) {
     order: [],
     language: {
       search: 'Search:',
-      lengthMenu: 'Show _MENU_ entries'
+      lengthMenu: 'Show _MENU_ entries',
+      processing: 'Loading...'
     }
   }, options || {}));
+}
+
+function initAjaxDataTable(selector, options) {
+  options = options || {};
+  const filters = options.filters || [];
+  const resetId = options.reset;
+  const ajaxUrl = options.ajax;
+  delete options.filters;
+  delete options.reset;
+
+  options.processing = options.processing !== false;
+  options.serverSide = true;
+  options.ajax = {
+    url: ajaxUrl,
+    data: function (payload) {
+      filters.forEach(function (field) {
+        const el = document.getElementById(field.id);
+        payload[field.name] = el ? el.value : '';
+      });
+    }
+  };
+
+  const table = initDataTable(selector, options);
+  if (!table) return null;
+
+  function reload() {
+    table.ajax.reload();
+  }
+  filters.forEach(function (field) {
+    const el = document.getElementById(field.id);
+    if (!el) return;
+    el.addEventListener('change', reload);
+    if (el.tagName === 'INPUT') el.addEventListener('input', reload);
+  });
+  const reset = document.getElementById(resetId);
+  if (reset) {
+    reset.addEventListener('click', function () {
+      filters.forEach(function (field) {
+        const el = document.getElementById(field.id);
+        if (el) el.value = '';
+      });
+      reload();
+    });
+  }
+
+  return table;
+}
+
+function tableRowData(table, el) {
+  return table.row(jQuery(el).closest('tr')).data() || {};
+}
+
+function statusToggleForm(action, isActive) {
+  const label = isActive ? 'Deactivate' : 'Activate';
+  const icon = isActive ? 'ri-toggle-fill' : 'ri-toggle-line';
+  return '<form class="d-inline" method="POST" action="' + escapeHtml(action) + '">' +
+    '<input type="hidden" name="_token" value="' + escapeHtml(csrfToken()) + '">' +
+    '<button class="btn btn-soft-warning btn-sm btn-icon" title="' + label + '" aria-label="' + label + '"><i class="' + icon + '"></i></button></form>';
 }
 
 function destroyDataTable(selector) {

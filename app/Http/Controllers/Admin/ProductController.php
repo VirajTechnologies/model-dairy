@@ -7,23 +7,49 @@ use App\Models\AuditLog;
 use App\Models\Product;
 use App\Models\ProductCategory;
 use App\Models\ProductUnit;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class ProductController extends Controller
 {
     public function index(): View
     {
-        $products = Product::query()->orderBy('sku')->get();
-        $products->each(fn (Product $product) => $product->setAttribute('image_url', $product->imageUrl()));
-
         return view('admin.products', [
-            'products' => $products,
             'categories' => ProductCategory::query()->orderBy('code')->get(),
             'units' => ProductUnit::query()->orderBy('code')->get(),
         ]);
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $query = Product::query();
+
+        if ($request->filled('category')) {
+            $query->where('category', $request->string('category')->toString());
+        }
+        if ($request->filled('unit')) {
+            $query->where('unit', $request->string('unit')->toString());
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+        if ($request->filled('availability')) {
+            $query->where('availability', $request->string('availability')->toString());
+        }
+
+        return DataTables::eloquent($query)
+            ->addColumn('image_url', fn (Product $product) => $product->imageUrl())
+            ->filterColumn('name', function ($products, $keyword) {
+                $products->where(function ($inner) use ($keyword) {
+                    $inner->where('name', 'like', '%'.$keyword.'%')
+                        ->orWhere('sku', 'like', '%'.$keyword.'%');
+                });
+            })
+            ->escapeColumns([])
+            ->make(true);
     }
 
     public function store(Request $request): RedirectResponse
@@ -60,6 +86,14 @@ class ProductController extends Controller
         return back()->with('success', 'Product & image updated and synced to mobile app!');
     }
 
+    public function toggle(Product $product): RedirectResponse
+    {
+        $product->update(['availability' => $product->availability === 'Active' ? 'Inactive' : 'Active']);
+        AuditLog::record('Product Status', $product->sku, $product->name.' marked '.$product->availability);
+
+        return back()->with('success', $product->name.' marked as '.$product->availability);
+    }
+
     private function validated(Request $request): array
     {
         return $request->validate([
@@ -69,6 +103,7 @@ class ProductController extends Controller
             'mrp' => ['required', 'numeric', 'min:1'],
             'price' => ['required', 'numeric', 'min:1', 'lte:mrp'],
             'status' => ['required', 'in:In Stock,Low Stock'],
+            'availability' => ['required', 'in:Active,Inactive'],
             'image' => ['nullable', 'string', 'max:255'],
             'photo' => ['nullable', 'image', 'max:2048'],
         ]);

@@ -15,7 +15,7 @@
     <link href="{{ asset('admin-theme/assets/css/custom.min.css') }}" rel="stylesheet" type="text/css" />
     <link href="{{ asset('dairy-admin/dairy-admin.css') }}" rel="stylesheet" type="text/css" />
 </head>
-<body data-flash="{{ session('success') ?: ($errors->first() ?: '') }}">
+<body>
     <div class="auth-page-wrapper pt-5">
         <div class="auth-one-bg-position auth-one-bg" id="auth-particles">
             <div class="bg-overlay"></div>
@@ -54,7 +54,6 @@
             </div>
         </footer>
     </div>
-    <div id="dairyToast" class="dairy-toast"><div class="alert alert-dark shadow mb-0" role="alert"></div></div>
     <script src="{{ asset('admin-theme/assets/libs/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
     <script src="{{ asset('admin-theme/assets/libs/simplebar/simplebar.min.js') }}"></script>
     <script src="{{ asset('admin-theme/assets/libs/node-waves/waves.min.js') }}"></script>

@@ -43,7 +43,7 @@ class OrderController extends Controller
         abort_unless($shop, 404);
         $this->cart->setShop($shop->id);
 
-        $products = Product::query()->orderBy('category')->orderBy('name')->get();
+        $products = Product::query()->where('availability', 'Active')->orderBy('category')->orderBy('name')->get();
         $quantities = $this->cart->get()['items'] ?? [];
         $categories = ProductCategory::query()
             ->where(function ($query) use ($products) {

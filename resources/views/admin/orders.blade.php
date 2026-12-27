@@ -13,10 +13,6 @@
 </div>
 <div class="card">
     <div class="card-body">
-        @php
-            $orderShops = $orders->pluck('shop.name')->filter()->unique()->sort()->values();
-            $orderEmployees = $orders->pluck('employee.name')->filter()->unique()->sort()->values();
-        @endphp
         <div class="row g-2 align-items-end mb-3 list-filters">
             <div class="col-sm-6 col-xl-2">
                 <label class="form-label" for="filterOrderFrom">From</label>
@@ -68,26 +64,7 @@
         <div class="table-responsive">
             <table id="ordTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Receipt #</th><th>Date & Time</th><th>Retail Shop</th><th>Field Employee</th><th>Items</th><th>Payment</th><th>Total (₹)</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                @foreach ($orders as $order)
-                    <tr data-date="{{ $order->created_at->format('Y-m-d') }}" data-shop="{{ $order->shop?->name }}" data-employee="{{ $order->employee?->name }}" data-payment="{{ $order->payment_mode }}" data-status="{{ $order->status }}">
-                        <td><strong class="text-primary">{{ $order->receipt_no }}</strong></td>
-                        <td>{{ $order->created_at->format('Y-m-d H:i') }}</td>
-                        <td><strong>{{ $order->shop?->name }}</strong></td>
-                        <td>{{ $order->employee?->name }}</td>
-                        <td>{{ $order->items_count }} items</td>
-                        <td><span class="badge bg-primary-subtle text-primary">{{ $order->payment_mode }}</span></td>
-                        <td><strong>{{ inr($order->total) }}</strong></td>
-                        <td><span class="badge {{ $order->status === 'Voided' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}">{{ $order->status }}</span></td>
-                        <td class="text-nowrap">
-                            <button class="btn btn-soft-secondary btn-sm btn-icon" type="button" title="View" aria-label="View" onclick='viewReceipt(@json($order))'><i class="ri-eye-line"></i></button>
-                            @if ($order->status !== 'Voided')
-                                <button class="btn btn-soft-danger btn-sm btn-icon" type="button" title="Void" aria-label="Void" onclick="openVoid({{ $order->id }}, '{{ $order->receipt_no }}')"><i class="ri-close-circle-line"></i></button>
-                            @endif
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -139,17 +116,50 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  const ordTable = initDataTable('#ordTable', { pageLength: 10 });
-  bindListFilters('#ordTable', ordTable, {
+  const ordTable = initAjaxDataTable('#ordTable', {
+    ajax: @json(route('admin.orders.data')),
+    pageLength: 10,
+    order: [[1, 'desc']],
     reset: 'resetOrderFilters',
-    fields: [
-      { id: 'filterOrderFrom', attr: 'date', type: 'from' },
-      { id: 'filterOrderTo', attr: 'date', type: 'to' },
-      { id: 'filterOrderShop', attr: 'shop' },
-      { id: 'filterOrderEmployee', attr: 'employee' },
-      { id: 'filterOrderPayment', attr: 'payment' },
-      { id: 'filterOrderStatus', attr: 'status' }
+    filters: [
+      { id: 'filterOrderFrom', name: 'from' },
+      { id: 'filterOrderTo', name: 'to' },
+      { id: 'filterOrderShop', name: 'shop' },
+      { id: 'filterOrderEmployee', name: 'employee' },
+      { id: 'filterOrderPayment', name: 'payment' },
+      { id: 'filterOrderStatus', name: 'status' }
+    ],
+    columns: [
+      { data: 'receipt_no', render: function (data, type) { return type === 'display' ? '<strong class="text-primary">' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'created_at', render: function (data, type) {
+          if (type !== 'display' || !data) return data;
+          return String(data).replace('T', ' ').slice(0, 16);
+        } },
+      { data: 'shop_name', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'employee_name' },
+      { data: 'items_count', searchable: false, render: function (data, type) { return type === 'display' ? escapeHtml(data) + ' items' : data; } },
+      { data: 'payment_mode', render: function (data, type) { return type === 'display' ? '<span class="badge bg-primary-subtle text-primary">' + escapeHtml(data) + '</span>' : data; } },
+      { data: 'total', searchable: false, render: function (data, type) { return type === 'display' ? '<strong>' + formatINR(data) + '</strong>' : data; } },
+      { data: 'status', render: function (data, type) {
+          if (type !== 'display') return data;
+          const cls = data === 'Voided' ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success';
+          return '<span class="badge ' + cls + '">' + escapeHtml(data) + '</span>';
+        } },
+      { data: null, orderable: false, searchable: false, className: 'text-nowrap', render: function (data, type, row) {
+          let html = '<button class="btn btn-soft-secondary btn-sm btn-icon js-view-order" type="button" title="View" aria-label="View"><i class="ri-eye-line"></i></button>';
+          if (row.status !== 'Voided') {
+            html += ' <button class="btn btn-soft-danger btn-sm btn-icon js-void-order" type="button" title="Void" aria-label="Void"><i class="ri-close-circle-line"></i></button>';
+          }
+          return html;
+        } }
     ]
+  });
+  jQuery('#ordTable').on('click', '.js-view-order', function () {
+    viewReceipt(tableRowData(ordTable, this));
+  });
+  jQuery('#ordTable').on('click', '.js-void-order', function () {
+    const row = tableRowData(ordTable, this);
+    openVoid(row.id, row.receipt_no);
   });
   window.openVoid = function (id, receipt) {
     document.getElementById('voidForm').action = @json(url('/admin/orders')) + '/' + id + '/void';
@@ -158,16 +168,16 @@
   };
   window.viewReceipt = function (o) {
     const items = (o.items || []).map(function (item) {
-      return '<div>' + item.product_name + ' x ' + item.qty + ' ... ' + formatINR(item.amount) + '</div>';
+      return '<div>' + escapeHtml(item.product_name) + ' x ' + escapeHtml(item.qty) + ' ... ' + formatINR(item.amount) + '</div>';
     }).join('');
     document.getElementById('receiptBody').innerHTML =
       '<div class="text-center"><strong>KOTHA\'S PHANI</strong><br/>It\'s A Brand • Field Distribution<br/>------------------------------</div>' +
-      '<div>Receipt: <strong>' + o.receipt_no + '</strong></div>' +
-      '<div>Shop: ' + (o.shop ? o.shop.name : '') + '</div>' +
-      '<div>Employee: ' + (o.employee ? o.employee.name : '') + '</div>' +
+      '<div>Receipt: <strong>' + escapeHtml(o.receipt_no) + '</strong></div>' +
+      '<div>Shop: ' + escapeHtml(o.shop ? o.shop.name : (o.shop_name || '')) + '</div>' +
+      '<div>Employee: ' + escapeHtml(o.employee ? o.employee.name : (o.employee_name || '')) + '</div>' +
       '<div>------------------------------</div>' + items +
       '<div>------------------------------</div>' +
-      '<div><strong>TOTAL (' + o.payment_mode + '): ' + formatINR(o.total) + '</strong></div>';
+      '<div><strong>TOTAL (' + escapeHtml(o.payment_mode) + '): ' + formatINR(o.total) + '</strong></div>';
     new bootstrap.Modal(document.getElementById('receiptModal')).show();
   };
 </script>

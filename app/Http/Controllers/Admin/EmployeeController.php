@@ -7,39 +7,68 @@ use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\Order;
 use App\Models\Shop;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class EmployeeController extends Controller
 {
     public function index(): View
     {
-        $employees = Employee::query()->orderBy('emp_code')->get()->map(function (Employee $employee) {
-            $employee->today_sales = (float) $employee->orders()->where('status', 'Confirmed')->whereDate('created_at', today())->sum('total');
-            $employee->month_sales = (float) $employee->orders()->where('status', 'Confirmed')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)->sum('total');
-            $employee->visited_today = $employee->orders()
-                ->where('status', 'Confirmed')
-                ->whereDate('created_at', today())
-                ->pluck('shop_id')
-                ->unique()
-                ->count();
-
-            return $employee;
-        });
-
-        $todaySales = (float) Order::query()->where('status', 'Confirmed')->whereDate('created_at', today())->sum('total');
-        $top = $employees->sortByDesc('today_sales')->first();
+        $topEmployee = Employee::query()
+            ->select('employees.*')
+            ->selectSub(
+                Order::query()
+                    ->selectRaw('COALESCE(SUM(total), 0)')
+                    ->whereColumn('employee_id', 'employees.id')
+                    ->where('status', 'Confirmed')
+                    ->whereDate('created_at', today()),
+                'today_sales'
+            )
+            ->orderByDesc('today_sales')
+            ->first();
 
         return view('admin.employees', [
-            'employees' => $employees,
-            'activeCount' => $employees->where('status', 'Active')->count(),
-            'printersOnline' => $employees->where('printer_status', 'Online')->count(),
-            'todaySales' => $todaySales,
+            'activeCount' => Employee::query()->where('status', 'Active')->count(),
+            'employeeCount' => Employee::query()->count(),
+            'printersOnline' => Employee::query()->where('printer_status', 'Online')->count(),
+            'todaySales' => (float) Order::query()->where('status', 'Confirmed')->whereDate('created_at', today())->sum('total'),
             'visitedToday' => Order::query()->where('status', 'Confirmed')->whereDate('created_at', today())->pluck('shop_id')->unique()->count(),
             'shopTotal' => Shop::query()->count(),
-            'topEmployee' => $top,
+            'topEmployee' => $topEmployee,
         ]);
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $query = Employee::query()
+            ->select('employees.*')
+            ->withSum(['orders as today_sales' => fn ($orders) => $orders->where('status', 'Confirmed')->whereDate('created_at', today())], 'total')
+            ->withSum(['orders as month_sales' => fn ($orders) => $orders->where('status', 'Confirmed')->whereMonth('created_at', now()->month)->whereYear('created_at', now()->year)], 'total')
+            ->selectSub(
+                Order::query()
+                    ->selectRaw('COUNT(DISTINCT shop_id)')
+                    ->whereColumn('employee_id', 'employees.id')
+                    ->where('status', 'Confirmed')
+                    ->whereDate('created_at', today()),
+                'visited_today'
+            );
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->string('status')->toString());
+        }
+
+        return DataTables::eloquent($query)
+            ->filterColumn('name', function ($employees, $keyword) {
+                $employees->where(function ($inner) use ($keyword) {
+                    $inner->where('name', 'like', '%'.$keyword.'%')
+                        ->orWhere('phone', 'like', '%'.$keyword.'%');
+                });
+            })
+            ->escapeColumns([])
+            ->make(true);
     }
 
     public function store(Request $request): RedirectResponse

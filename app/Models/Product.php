@@ -18,6 +18,7 @@ class Product extends Model
         'mrp',
         'price',
         'status',
+        'availability',
         'image',
     ];
 
@@ -42,6 +43,11 @@ class Product extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function isActive(): bool
+    {
+        return $this->availability === 'Active';
     }
 
     public function imageUrl(): string

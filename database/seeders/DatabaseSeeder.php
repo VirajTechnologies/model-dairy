@@ -70,6 +70,7 @@ class DatabaseSeeder extends Seeder
                     'mrp' => $product['mrp'],
                     'price' => $product['price'],
                     'status' => 'In Stock',
+                    'availability' => 'Active',
                 ]
             );
         }

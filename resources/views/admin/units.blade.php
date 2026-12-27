@@ -29,20 +29,7 @@
         <div class="table-responsive">
             <table id="unitTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Code</th><th>Unit</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                @foreach ($units as $unit)
-                    <tr data-status="{{ $unit->status }}">
-                        <td><strong>{{ $unit->code }}</strong></td>
-                        <td>{{ $unit->name }}</td>
-                        <td>{{ $unit->products_count }}</td>
-                        <td><span class="badge {{ $unit->status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">{{ $unit->status }}</span></td>
-                        <td class="text-nowrap">
-                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button" title="Edit" aria-label="Edit" onclick='editUnit(@json($unit))'><i class="ri-pencil-line"></i></button>
-                            <form class="d-inline" method="POST" action="{{ route('admin.units.toggle', $unit) }}">@csrf<button class="btn btn-soft-warning btn-sm btn-icon" title="{{ $unit->status === 'Active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $unit->status === 'Active' ? 'Deactivate' : 'Activate' }}"><i class="{{ $unit->status === 'Active' ? 'ri-toggle-fill' : 'ri-toggle-line' }}"></i></button></form>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -65,10 +52,30 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  const unitTable = initDataTable('#unitTable', { pageLength: 10 });
-  bindListFilters('#unitTable', unitTable, {
+  const unitToggleBase = @json(url('/admin/units'));
+  const unitTable = initAjaxDataTable('#unitTable', {
+    ajax: @json(route('admin.units.data')),
+    pageLength: 10,
+    order: [[0, 'asc']],
     reset: 'resetUnitFilters',
-    fields: [{ id: 'filterUnitStatus', attr: 'status' }]
+    filters: [{ id: 'filterUnitStatus', name: 'status' }],
+    columns: [
+      { data: 'code', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'name' },
+      { data: 'products_count', searchable: false },
+      { data: 'status', render: function (data, type) {
+          if (type !== 'display') return data;
+          const cls = data === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
+          return '<span class="badge ' + cls + '">' + escapeHtml(data) + '</span>';
+        } },
+      { data: null, orderable: false, searchable: false, className: 'text-nowrap', render: function (data, type, row) {
+          return '<button class="btn btn-soft-primary btn-sm btn-icon js-edit-unit" type="button" title="Edit" aria-label="Edit"><i class="ri-pencil-line"></i></button> ' +
+            statusToggleForm(unitToggleBase + '/' + row.id + '/toggle', row.status === 'Active');
+        } }
+    ]
+  });
+  jQuery('#unitTable').on('click', '.js-edit-unit', function () {
+    editUnit(tableRowData(unitTable, this));
   });
   window.openCreate = function () {
     document.getElementById('unitModalTitle').textContent = 'Add Unit';

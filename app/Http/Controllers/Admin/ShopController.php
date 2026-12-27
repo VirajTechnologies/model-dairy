@@ -5,22 +5,48 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Shop;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use Yajra\DataTables\Facades\DataTables;
 
 class ShopController extends Controller
 {
     public function index(): View
     {
-        $shops = Shop::query()->withCount(['orders as orders_count' => fn ($q) => $q->where('status', 'Confirmed')])
-            ->withSum(['orders as total_spend' => fn ($q) => $q->where('status', 'Confirmed')], 'total')
-            ->orderBy('shop_code')
-            ->get();
-
         return view('admin.shops', [
-            'shops' => $shops,
+            'shopCount' => Shop::query()->count(),
+            'cities' => Shop::query()->whereNotNull('city')->where('city', '!=', '')->distinct()->orderBy('city')->pluck('city'),
         ]);
+    }
+
+    public function data(Request $request): JsonResponse
+    {
+        $query = Shop::query()
+            ->withCount(['orders as orders_count' => fn ($orders) => $orders->where('status', 'Confirmed')])
+            ->withSum(['orders as total_spend' => fn ($orders) => $orders->where('status', 'Confirmed')], 'total');
+
+        if ($request->filled('city')) {
+            $query->where('city', $request->string('city')->toString());
+        }
+
+        return DataTables::eloquent($query)
+            ->filterColumn('name', function ($shops, $keyword) {
+                $shops->where(function ($inner) use ($keyword) {
+                    $inner->where('name', 'like', '%'.$keyword.'%')
+                        ->orWhere('owner', 'like', '%'.$keyword.'%')
+                        ->orWhere('phone', 'like', '%'.$keyword.'%');
+                });
+            })
+            ->filterColumn('city', function ($shops, $keyword) {
+                $shops->where(function ($inner) use ($keyword) {
+                    $inner->where('city', 'like', '%'.$keyword.'%')
+                        ->orWhere('address', 'like', '%'.$keyword.'%');
+                });
+            })
+            ->escapeColumns([])
+            ->make(true);
     }
 
     public function store(Request $request): RedirectResponse

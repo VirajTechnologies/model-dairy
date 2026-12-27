@@ -29,20 +29,7 @@
         <div class="table-responsive">
             <table id="categoryTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Code</th><th>Category</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                @foreach ($categories as $category)
-                    <tr data-status="{{ $category->status }}">
-                        <td><strong>{{ $category->code }}</strong></td>
-                        <td>{{ $category->name }}</td>
-                        <td>{{ $category->products_count }}</td>
-                        <td><span class="badge {{ $category->status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">{{ $category->status }}</span></td>
-                        <td class="text-nowrap">
-                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button" title="Edit" aria-label="Edit" onclick='editCategory(@json($category))'><i class="ri-pencil-line"></i></button>
-                            <form class="d-inline" method="POST" action="{{ route('admin.categories.toggle', $category) }}">@csrf<button class="btn btn-soft-warning btn-sm btn-icon" title="{{ $category->status === 'Active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $category->status === 'Active' ? 'Deactivate' : 'Activate' }}"><i class="{{ $category->status === 'Active' ? 'ri-toggle-fill' : 'ri-toggle-line' }}"></i></button></form>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -65,10 +52,30 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  const categoryTable = initDataTable('#categoryTable', { pageLength: 10 });
-  bindListFilters('#categoryTable', categoryTable, {
+  const categoryToggleBase = @json(url('/admin/categories'));
+  const categoryTable = initAjaxDataTable('#categoryTable', {
+    ajax: @json(route('admin.categories.data')),
+    pageLength: 10,
+    order: [[0, 'asc']],
     reset: 'resetCategoryFilters',
-    fields: [{ id: 'filterCategoryStatus', attr: 'status' }]
+    filters: [{ id: 'filterCategoryStatus', name: 'status' }],
+    columns: [
+      { data: 'code', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'name' },
+      { data: 'products_count', searchable: false },
+      { data: 'status', render: function (data, type) {
+          if (type !== 'display') return data;
+          const cls = data === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
+          return '<span class="badge ' + cls + '">' + escapeHtml(data) + '</span>';
+        } },
+      { data: null, orderable: false, searchable: false, className: 'text-nowrap', render: function (data, type, row) {
+          return '<button class="btn btn-soft-primary btn-sm btn-icon js-edit-category" type="button" title="Edit" aria-label="Edit"><i class="ri-pencil-line"></i></button> ' +
+            statusToggleForm(categoryToggleBase + '/' + row.id + '/toggle', row.status === 'Active');
+        } }
+    ]
+  });
+  jQuery('#categoryTable').on('click', '.js-edit-category', function () {
+    editCategory(tableRowData(categoryTable, this));
   });
   window.openCreate = function () {
     document.getElementById('categoryModalTitle').textContent = 'Add Category';

@@ -12,7 +12,7 @@
     </div>
 </div>
 <div class="row">
-    <div class="col-xl-4 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Total Outstanding Credit</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ inr($totalDue) }}</h4><span class="text-warning">{{ $shops->count() }} shops with pending dues</span></div></div></div>
+    <div class="col-xl-4 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Total Outstanding Credit</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ inr($totalDue) }}</h4><span class="text-warning">{{ $dueShopCount }} shops with pending dues</span></div></div></div>
     <div class="col-xl-4 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Collected Today</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ inr($collectedToday) }}</h4><span class="text-muted">Cash & UPI settlements</span></div></div></div>
     <div class="col-xl-4 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Overdue (15+ Days)</p><h4 class="fs-22 fw-semibold mt-3 mb-1 text-danger">{{ inr($overdueAmount) }}</h4><span class="text-danger">{{ $overdueCount }} shop(s) require follow-up</span></div></div></div>
 </div>
@@ -35,18 +35,7 @@
         <div class="table-responsive">
             <table id="creditTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Shop ID</th><th>Retail Shop & Owner</th><th>Last Payment</th><th>Aging</th><th>Pending Due (₹)</th></tr></thead>
-                <tbody>
-                @foreach ($shops as $shop)
-                    @php $aging = $shop->agingLabel(); @endphp
-                    <tr data-aging="{{ $aging }}">
-                        <td><strong>{{ $shop->shop_code }}</strong></td>
-                        <td><strong>{{ $shop->name }}</strong><div class="text-muted fs-12">{{ $shop->owner }}</div></td>
-                        <td>{{ optional($shop->last_paid_on)->format('Y-m-d') ?: '—' }}</td>
-                        <td><span class="badge {{ $aging === '15+ Days' ? 'bg-danger-subtle text-danger' : ($aging === '7+ Days' ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary') }}">{{ $aging }}</span></td>
-                        <td><strong>{{ inr($shop->credit_due) }}</strong></td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -54,10 +43,6 @@
 <div class="card">
     <div class="card-header d-flex align-items-center"><h4 class="card-title mb-0 flex-grow-1">Recent Collections</h4><span class="badge bg-primary-subtle text-primary">Employee settlements</span></div>
     <div class="card-body">
-        @php
-            $collectionShops = $collections->pluck('shop.name')->filter()->unique()->sort()->values();
-            $collectors = $collections->map(fn ($collection) => $collection->collectorName())->filter()->unique()->sort()->values();
-        @endphp
         <div class="row g-2 align-items-end mb-3 list-filters">
             <div class="col-sm-6 col-xl-2">
                 <label class="form-label" for="filterCollectionFrom">From</label>
@@ -100,18 +85,7 @@
         <div class="table-responsive">
             <table id="collectionLogTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Date</th><th>Shop</th><th>Collected By</th><th>Mode</th><th>Amount</th><th>Notes</th></tr></thead>
-                <tbody>
-                @foreach ($collections as $collection)
-                    <tr data-date="{{ $collection->collected_at->format('Y-m-d') }}" data-shop="{{ $collection->shop?->name }}" data-collector="{{ $collection->collectorName() }}" data-mode="{{ $collection->payment_mode }}">
-                        <td>{{ $collection->collected_at->format('Y-m-d H:i') }}</td>
-                        <td>{{ $collection->shop?->name }}</td>
-                        <td>{{ $collection->collectorName() }}</td>
-                        <td>{{ $collection->payment_mode }}</td>
-                        <td><strong>{{ inr($collection->amount) }}</strong></td>
-                        <td>{{ $collection->notes ?: '—' }}</td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -120,23 +94,47 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  const creditTable = initDataTable('#creditTable', { pageLength: 10 });
-  bindListFilters('#creditTable', creditTable, {
-    reset: 'resetCreditFilters',
-    fields: [{ id: 'filterCreditAging', attr: 'aging' }]
-  });
-  const collectionLogTable = initDataTable('#collectionLogTable', {
+  initAjaxDataTable('#creditTable', {
+    ajax: @json(route('admin.collections.data')),
     pageLength: 10,
-    language: { emptyTable: 'No collections recorded yet' }
+    order: [[4, 'desc']],
+    reset: 'resetCreditFilters',
+    filters: [{ id: 'filterCreditAging', name: 'aging' }],
+    columns: [
+      { data: 'shop_code', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'name', render: function (data, type, row) {
+          if (type !== 'display') return data;
+          return '<strong>' + escapeHtml(data) + '</strong><div class="text-muted fs-12">' + escapeHtml(row.owner) + '</div>';
+        } },
+      { data: 'last_paid', searchable: false, defaultContent: '—', render: function (data, type) { return type === 'display' ? escapeHtml(data || '—') : (data || ''); } },
+      { data: 'aging', searchable: false, render: function (data, type) {
+          if (type !== 'display') return data;
+          const cls = data === '15+ Days' ? 'bg-danger-subtle text-danger' : (data === '7+ Days' ? 'bg-warning-subtle text-warning' : 'bg-primary-subtle text-primary');
+          return '<span class="badge ' + cls + '">' + escapeHtml(data) + '</span>';
+        } },
+      { data: 'credit_due', render: function (data, type) { return type === 'display' ? '<strong>' + formatINR(data) + '</strong>' : data; } }
+    ]
   });
-  bindListFilters('#collectionLogTable', collectionLogTable, {
+  initAjaxDataTable('#collectionLogTable', {
+    ajax: @json(route('admin.collections.log-data')),
+    pageLength: 10,
+    order: [[0, 'desc']],
+    language: { emptyTable: 'No collections recorded yet', search: 'Search:', lengthMenu: 'Show _MENU_ entries', processing: 'Loading...' },
     reset: 'resetCollectionFilters',
-    fields: [
-      { id: 'filterCollectionFrom', attr: 'date', type: 'from' },
-      { id: 'filterCollectionTo', attr: 'date', type: 'to' },
-      { id: 'filterCollectionShop', attr: 'shop' },
-      { id: 'filterCollectionBy', attr: 'collector' },
-      { id: 'filterCollectionMode', attr: 'mode' }
+    filters: [
+      { id: 'filterCollectionFrom', name: 'from' },
+      { id: 'filterCollectionTo', name: 'to' },
+      { id: 'filterCollectionShop', name: 'shop' },
+      { id: 'filterCollectionBy', name: 'collector' },
+      { id: 'filterCollectionMode', name: 'mode' }
+    ],
+    columns: [
+      { data: 'collected_on', name: 'collected_at' },
+      { data: 'shop_name' },
+      { data: 'collector', orderable: false },
+      { data: 'payment_mode' },
+      { data: 'amount', searchable: false, render: function (data, type) { return type === 'display' ? '<strong>' + formatINR(data) + '</strong>' : data; } },
+      { data: 'notes', defaultContent: '—', render: function (data, type) { return type === 'display' ? escapeHtml(data || '—') : (data || ''); } }
     ]
   });
 </script>

@@ -12,7 +12,7 @@
     </div>
 </div>
 <div class="row">
-    <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Active Field Staff</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ $activeCount }} / {{ $employees->count() }}</h4><span class="text-muted">{{ $printersOnline }} Printers Online</span></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Active Field Staff</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ $activeCount }} / {{ $employeeCount }}</h4><span class="text-muted">{{ $printersOnline }} Printers Online</span></div></div></div>
     <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Today's Total Sales</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ inr($todaySales) }}</h4><span class="text-muted">Across all retail shops</span></div></div></div>
     <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Shops Visited Today</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ $visitedToday }} / {{ $shopTotal }}</h4><span class="text-muted">Live visit progress</span></div></div></div>
     <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Top Performer Today</p><h4 class="fs-20 fw-semibold mt-3 mb-1">{{ $topEmployee?->name ?: '—' }}</h4><span class="text-muted">{{ inr($topEmployee?->today_sales) }} today</span></div></div></div>
@@ -35,21 +35,7 @@
         <div class="table-responsive">
             <table id="empTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Emp ID</th><th>Name & Phone</th><th>App Username</th><th>Status</th><th>Actions</th></tr></thead>
-                <tbody>
-                @foreach ($employees as $employee)
-                    <tr data-status="{{ $employee->status }}">
-                        <td><strong>{{ $employee->emp_code }}</strong></td>
-                        <td><strong>{{ $employee->name }}</strong><div class="text-muted fs-12">{{ $employee->phone }}</div></td>
-                        <td><code>{{ $employee->username }}</code></td>
-                        <td><span class="badge {{ $employee->status === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger' }}">{{ $employee->status }}</span></td>
-                        <td class="text-nowrap">
-                            <button class="btn btn-soft-secondary btn-sm btn-icon" type="button" title="View" aria-label="View" onclick='viewEmployee(@json($employee))'><i class="ri-eye-line"></i></button>
-                            <button class="btn btn-soft-primary btn-sm btn-icon" type="button" title="Edit" aria-label="Edit" onclick='editEmployee(@json($employee))'><i class="ri-pencil-line"></i></button>
-                            <form class="d-inline" method="POST" action="{{ route('admin.employees.toggle', $employee) }}">@csrf<button class="btn btn-soft-warning btn-sm btn-icon" title="{{ $employee->status === 'Active' ? 'Deactivate' : 'Activate' }}" aria-label="{{ $employee->status === 'Active' ? 'Deactivate' : 'Activate' }}"><i class="{{ $employee->status === 'Active' ? 'ri-toggle-fill' : 'ri-toggle-line' }}"></i></button></form>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -91,10 +77,37 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  const empTable = initDataTable('#empTable', { pageLength: 10 });
-  bindListFilters('#empTable', empTable, {
+  const employeeToggleBase = @json(url('/admin/employees'));
+  const empTable = initAjaxDataTable('#empTable', {
+    ajax: @json(route('admin.employees.data')),
+    pageLength: 10,
+    order: [[0, 'asc']],
     reset: 'resetEmployeeFilters',
-    fields: [{ id: 'filterEmployeeStatus', attr: 'status' }]
+    filters: [{ id: 'filterEmployeeStatus', name: 'status' }],
+    columns: [
+      { data: 'emp_code', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'name', render: function (data, type, row) {
+          if (type !== 'display') return data;
+          return '<strong>' + escapeHtml(data) + '</strong><div class="text-muted fs-12">' + escapeHtml(row.phone) + '</div>';
+        } },
+      { data: 'username', render: function (data, type) { return type === 'display' ? '<code>' + escapeHtml(data) + '</code>' : data; } },
+      { data: 'status', render: function (data, type) {
+          if (type !== 'display') return data;
+          const cls = data === 'Active' ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger';
+          return '<span class="badge ' + cls + '">' + escapeHtml(data) + '</span>';
+        } },
+      { data: null, orderable: false, searchable: false, className: 'text-nowrap', render: function (data, type, row) {
+          return '<button class="btn btn-soft-secondary btn-sm btn-icon js-view-employee" type="button" title="View" aria-label="View"><i class="ri-eye-line"></i></button> ' +
+            '<button class="btn btn-soft-primary btn-sm btn-icon js-edit-employee" type="button" title="Edit" aria-label="Edit"><i class="ri-pencil-line"></i></button> ' +
+            statusToggleForm(employeeToggleBase + '/' + row.id + '/toggle', row.status === 'Active');
+        } }
+    ]
+  });
+  jQuery('#empTable').on('click', '.js-view-employee', function () {
+    viewEmployee(tableRowData(empTable, this));
+  });
+  jQuery('#empTable').on('click', '.js-edit-employee', function () {
+    editEmployee(tableRowData(empTable, this));
   });
   const empModal = new bootstrap.Modal(document.getElementById('empModal'));
   const viewModal = new bootstrap.Modal(document.getElementById('viewEmpModal'));
@@ -121,11 +134,11 @@
   window.viewEmployee = function (e) {
     document.getElementById('viewEmpBody').innerHTML =
       '<div class="row g-3">' +
-      '<div class="col-6"><div class="text-muted fs-12">Employee ID</div><strong>' + e.emp_code + '</strong></div>' +
-      '<div class="col-6"><div class="text-muted fs-12">Status</div>' + e.status + '</div>' +
-      '<div class="col-6"><div class="text-muted fs-12">Full Name</div><strong>' + e.name + '</strong></div>' +
-      '<div class="col-6"><div class="text-muted fs-12">Mobile</div>' + e.phone + '</div>' +
-      '<div class="col-6"><div class="text-muted fs-12">App Username</div><code>' + e.username + '</code></div>' +
+      '<div class="col-6"><div class="text-muted fs-12">Employee ID</div><strong>' + escapeHtml(e.emp_code) + '</strong></div>' +
+      '<div class="col-6"><div class="text-muted fs-12">Status</div>' + escapeHtml(e.status) + '</div>' +
+      '<div class="col-6"><div class="text-muted fs-12">Full Name</div><strong>' + escapeHtml(e.name) + '</strong></div>' +
+      '<div class="col-6"><div class="text-muted fs-12">Mobile</div>' + escapeHtml(e.phone) + '</div>' +
+      '<div class="col-6"><div class="text-muted fs-12">App Username</div><code>' + escapeHtml(e.username) + '</code></div>' +
       '<div class="col-6"><div class="text-muted fs-12">Shops Visited Today</div><strong>' + (e.visited_today || 0) + '</strong></div>' +
       '<div class="col-6"><div class="text-muted fs-12">Today\'s Sales</div><strong>' + formatINR(e.today_sales || 0) + '</strong></div>' +
       '</div>';

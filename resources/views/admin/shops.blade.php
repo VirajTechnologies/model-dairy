@@ -12,11 +12,10 @@
     </div>
 </div>
 <div class="row">
-    <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Active Retailers</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ $shops->count() }}</h4><span class="text-success">Shops available to all employees</span></div></div></div>
+    <div class="col-xl-3 col-md-6"><div class="card card-animate"><div class="card-body"><p class="text-uppercase fw-medium text-muted mb-0">Active Retailers</p><h4 class="fs-22 fw-semibold mt-3 mb-1">{{ $shopCount }}</h4><span class="text-success">Shops available to all employees</span></div></div></div>
 </div>
 <div class="card">
     <div class="card-body">
-        @php $cities = $shops->pluck('city')->filter()->unique()->sort()->values(); @endphp
         <div class="row g-2 align-items-end mb-3 list-filters">
             <div class="col-sm-6 col-xl-3">
                 <label class="form-label" for="filterShopCity">City</label>
@@ -34,17 +33,7 @@
         <div class="table-responsive">
             <table id="shopTable" class="table table-bordered table-striped align-middle w-100">
                 <thead><tr><th>Shop ID</th><th>Shop Name & Owner</th><th>City & Address</th><th>Orders</th><th>Total Purchases</th></tr></thead>
-                <tbody>
-                @foreach ($shops as $shop)
-                    <tr data-city="{{ $shop->city }}">
-                        <td><strong>{{ $shop->shop_code }}</strong></td>
-                        <td><strong>{{ $shop->name }}</strong><div class="text-muted fs-12">{{ $shop->owner }} • {{ $shop->phone }}</div></td>
-                        <td><strong>{{ $shop->city }}</strong><div class="text-muted fs-12">{{ $shop->address }}</div></td>
-                        <td>{{ $shop->orders_count }}</td>
-                        <td><strong>{{ inr($shop->total_spend) }}</strong></td>
-                    </tr>
-                @endforeach
-                </tbody>
+                <tbody></tbody>
             </table>
         </div>
     </div>
@@ -71,10 +60,25 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  const shopTable = initDataTable('#shopTable', { pageLength: 10 });
-  bindListFilters('#shopTable', shopTable, {
+  initAjaxDataTable('#shopTable', {
+    ajax: @json(route('admin.shops.data')),
+    pageLength: 10,
+    order: [[0, 'asc']],
     reset: 'resetShopFilters',
-    fields: [{ id: 'filterShopCity', attr: 'city' }]
+    filters: [{ id: 'filterShopCity', name: 'city' }],
+    columns: [
+      { data: 'shop_code', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
+      { data: 'name', render: function (data, type, row) {
+          if (type !== 'display') return data;
+          return '<strong>' + escapeHtml(data) + '</strong><div class="text-muted fs-12">' + escapeHtml(row.owner) + ' • ' + escapeHtml(row.phone) + '</div>';
+        } },
+      { data: 'city', render: function (data, type, row) {
+          if (type !== 'display') return data;
+          return '<strong>' + escapeHtml(data) + '</strong><div class="text-muted fs-12">' + escapeHtml(row.address) + '</div>';
+        } },
+      { data: 'orders_count', searchable: false, defaultContent: '0' },
+      { data: 'total_spend', searchable: false, defaultContent: '0', render: function (data, type) { return type === 'display' ? '<strong>' + formatINR(data || 0) + '</strong>' : (data || 0); } }
+    ]
   });
 </script>
 @endpush
