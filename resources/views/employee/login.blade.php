@@ -1,7 +1,7 @@
 @extends('layouts.employee')
 @section('title', "Employee Sign In - Kotha's Phani Field App")
 @push('styles')
-  <link rel="stylesheet" href="{{ asset('assets/login.css') }}" />
+  <link rel="stylesheet" href="{{ public_asset('assets/login.css') }}" />
 @endpush
 @section('content')
 <div class="login-shell">

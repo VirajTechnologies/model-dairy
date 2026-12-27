@@ -15,7 +15,7 @@
     <link href="{{ asset('admin-theme/assets/css/icons.min.css') }}" rel="stylesheet" type="text/css" />
     <link href="{{ asset('admin-theme/assets/css/app.min.css') }}" rel="stylesheet" type="text/css" />
     <link href="{{ asset('admin-theme/assets/css/custom.min.css') }}" rel="stylesheet" type="text/css" />
-    <link href="{{ asset('dairy-admin/dairy-admin.css') }}" rel="stylesheet" type="text/css" />
+    <link href="{{ public_asset('dairy-admin/dairy-admin.css') }}" rel="stylesheet" type="text/css" />
 </head>
 <body data-page="@yield('page')" data-flash="{{ session('success') ?: ($errors->first() ?: '') }}" data-flash-type="{{ session('success') ? 'success' : ($errors->any() ? 'danger' : '') }}">
     <div id="layout-wrapper">
@@ -156,7 +156,7 @@
     <script src="{{ asset('admin-theme/assets/js/plugins.js') }}"></script>
     <script src="{{ asset('admin-theme/assets/js/app.js') }}"></script>
     @stack('scripts')
-    <script src="{{ asset('dairy-admin/dairy-admin.js') }}"></script>
+    <script src="{{ public_asset('dairy-admin/dairy-admin.js') }}"></script>
     @stack('page-scripts')
 </body>
 </html>

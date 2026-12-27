@@ -41,3 +41,13 @@ if (! function_exists('digits_only')) {
         return preg_replace('/\D+/', '', (string) $value) ?? '';
     }
 }
+
+if (! function_exists('public_asset')) {
+    function public_asset(string $path): string
+    {
+        $full = public_path($path);
+        $version = is_file($full) ? (string) filemtime($full) : (string) time();
+
+        return asset($path).'?v='.$version;
+    }
+}

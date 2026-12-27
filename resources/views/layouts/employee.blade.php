@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ asset('assets/mobile.css') }}" />
+  <link rel="stylesheet" href="{{ public_asset('assets/mobile.css') }}" />
   @stack('styles')
 </head>
 <body data-flash="{{ session('success') ?: ($errors->first() ?: '') }}">
@@ -19,7 +19,7 @@
       <div id="toast" class="toast"></div>
     </div>
   </div>
-  <script src="{{ asset('assets/mobile.js') }}"></script>
+  <script src="{{ public_asset('assets/mobile.js') }}"></script>
   @stack('scripts')
 </body>
 </html>
