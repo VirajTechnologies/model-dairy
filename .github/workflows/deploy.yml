@@ -69,6 +69,7 @@ jobs:
             ./ \
             "$SSH_USER@$SSH_HOST:$DEPLOY_PATH/"
 
+          $SSH_CMD "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/app/private' '$DEPLOY_PATH/storage/framework/cache/data' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs' '$DEPLOY_PATH/bootstrap/cache'"
           $SSH_CMD "$SSH_USER@$SSH_HOST" "chmod -R ug+rwx '$DEPLOY_PATH/storage' '$DEPLOY_PATH/bootstrap/cache'"
           $SSH_CMD "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && php artisan migrate --force"
           $SSH_CMD "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && php artisan db:seed --force"
