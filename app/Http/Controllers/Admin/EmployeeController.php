@@ -118,6 +118,20 @@ class EmployeeController extends Controller
         return back()->with('success', 'New PIN for '.$employee->name.' ('.$employee->emp_code.'): '.$pin);
     }
 
+    public function destroy(Employee $employee): RedirectResponse
+    {
+        if ($employee->orders()->exists()) {
+            return back()->withErrors(['employee' => 'Cannot delete '.$employee->name.' because they have existing orders. Mark as Inactive instead.']);
+        }
+
+        $code = $employee->emp_code;
+        $name = $employee->name;
+        $employee->delete();
+        AuditLog::record('Deleted Employee', $code, $name);
+
+        return back()->with('success', 'Deleted employee '.$name);
+    }
+
     private function validated(Request $request, ?int $id = null, bool $pinRequired = true): array
     {
         return $request->validate([

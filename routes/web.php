@@ -67,6 +67,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
         Route::post('/employees/{employee}/toggle', [EmployeeController::class, 'toggle'])->name('employees.toggle');
         Route::post('/employees/{employee}/reset-pin', [EmployeeController::class, 'resetPin'])->name('employees.reset-pin');
+        Route::delete('/employees/{employee}', [EmployeeController::class, 'destroy'])->name('employees.destroy');
         Route::get('/locations/data', [AdminLocationController::class, 'data'])->name('locations.data');
         Route::get('/locations', [AdminLocationController::class, 'index'])->name('locations');
         Route::get('/products/data', [ProductController::class, 'data'])->name('products.data');
@@ -74,9 +75,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');
         Route::put('/products/{product}', [ProductController::class, 'update'])->name('products.update');
         Route::post('/products/{product}/toggle', [ProductController::class, 'toggle'])->name('products.toggle');
+        Route::delete('/products/{product}', [ProductController::class, 'destroy'])->name('products.destroy');
         Route::get('/shops/data', [AdminShopController::class, 'data'])->name('shops.data');
         Route::get('/shops', [AdminShopController::class, 'index'])->name('shops');
         Route::post('/shops', [AdminShopController::class, 'store'])->name('shops.store');
+        Route::put('/shops/{shop}', [AdminShopController::class, 'update'])->name('shops.update');
+        Route::delete('/shops/{shop}', [AdminShopController::class, 'destroy'])->name('shops.destroy');
         Route::get('/orders/data', [AdminOrderController::class, 'data'])->name('orders.data');
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders');
         Route::post('/orders/{order}/void', [AdminOrderController::class, 'void'])->name('orders.void');

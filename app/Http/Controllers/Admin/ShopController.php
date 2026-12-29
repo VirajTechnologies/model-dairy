@@ -74,4 +74,35 @@ class ShopController extends Controller
 
         return back()->with('success', 'Retail shop registered!');
     }
+
+    public function update(Request $request, Shop $shop): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'owner' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20'],
+            'city' => ['required', 'string', 'max:120'],
+            'address' => ['required', 'string', 'max:500'],
+        ]);
+
+        $data['phone'] = digits_only($data['phone']) ?: $data['phone'];
+        $shop->update($data);
+        AuditLog::record('Updated Shop', $shop->shop_code, $shop->name);
+
+        return back()->with('success', 'Updated '.$shop->name);
+    }
+
+    public function destroy(Shop $shop): RedirectResponse
+    {
+        if ($shop->orders()->exists() || $shop->collections()->exists()) {
+            return back()->withErrors(['shop' => 'Cannot delete '.$shop->name.' because it has existing orders or collections.']);
+        }
+
+        $code = $shop->shop_code;
+        $name = $shop->name;
+        $shop->delete();
+        AuditLog::record('Deleted Shop', $code, $name);
+
+        return back()->with('success', 'Deleted shop '.$name);
+    }
 }

@@ -163,7 +163,11 @@
         } },
       { data: null, orderable: false, searchable: false, className: 'text-nowrap', render: function (data, type, row) {
           return '<button class="btn btn-soft-primary btn-sm btn-icon js-edit-product" type="button" title="Edit" aria-label="Edit"><i class="ri-pencil-line"></i></button> ' +
-            statusToggleForm(productToggleBase + '/' + row.id + '/toggle', row.availability === 'Active');
+            statusToggleForm(productToggleBase + '/' + row.id + '/toggle', row.availability === 'Active') + ' ' +
+            '<form class="d-inline" method="POST" action="' + escapeHtml(productToggleBase + '/' + row.id) + '" onsubmit="return confirm(\'Delete this product?\');">' +
+            '<input type="hidden" name="_token" value="' + escapeHtml(csrfToken()) + '">' +
+            '<input type="hidden" name="_method" value="DELETE">' +
+            '<button class="btn btn-soft-danger btn-sm btn-icon" type="submit" title="Delete" aria-label="Delete"><i class="ri-delete-bin-line"></i></button></form>';
         } }
     ]
   });
