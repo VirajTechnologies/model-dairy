@@ -94,16 +94,6 @@ class ProductController extends Controller
         return back()->with('success', $product->name.' marked as '.$product->availability);
     }
 
-    public function destroy(Product $product): RedirectResponse
-    {
-        $sku = $product->sku;
-        $name = $product->name;
-        $product->delete();
-        AuditLog::record('Deleted Product', $sku, $name);
-
-        return back()->with('success', 'Deleted product '.$name);
-    }
-
     private function validated(Request $request): array
     {
         return $request->validate([
