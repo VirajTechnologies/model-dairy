@@ -9,9 +9,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      DEPLOY_PATH: domains/sage-orchid-salamander-50.hostingersite.com/public_html
+      DEPLOY_PATH: domains/kpvijayafoods.in/public_html
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$DEPLOY_PATH" != "domains/sage-orchid-salamander-50.hostingersite.com/public_html" ]; then
+          if [ "$DEPLOY_PATH" != "domains/kpvijayafoods.in/public_html" ]; then
             echo "Refusing deploy. Files can only go to this site public_html."
             exit 1
           fi
@@ -48,10 +48,22 @@ jobs:
             exit 1
           fi
 
-          ssh-keyscan -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts
+          echo "Checking SSH connection..."
+          for attempt in 1 2 3; do
+            if ssh-keyscan -T 15 -p "$SSH_PORT" "$SSH_HOST" >> ~/.ssh/known_hosts; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "::error::Could not reach the SSH server. Set SSH_HOST to the IP address and SSH_PORT to the port shown in Hostinger under Advanced > SSH Access."
+              exit 1
+            fi
+            echo "SSH server did not respond. Retrying..."
+            sleep 5
+          done
 
           SSH_CMD="ssh -i ~/.ssh/deploy_key -p $SSH_PORT -o IdentitiesOnly=yes"
 
+          echo "Uploading files to $DEPLOY_PATH..."
           rsync -az \
             -e "$SSH_CMD" \
             --exclude '.git/' \
@@ -71,6 +83,7 @@ jobs:
 
           $SSH_CMD "$SSH_USER@$SSH_HOST" "mkdir -p '$DEPLOY_PATH/storage/app/public' '$DEPLOY_PATH/storage/app/private' '$DEPLOY_PATH/storage/framework/cache/data' '$DEPLOY_PATH/storage/framework/sessions' '$DEPLOY_PATH/storage/framework/views' '$DEPLOY_PATH/storage/logs' '$DEPLOY_PATH/bootstrap/cache'"
           $SSH_CMD "$SSH_USER@$SSH_HOST" "chmod -R ug+rwx '$DEPLOY_PATH/storage' '$DEPLOY_PATH/bootstrap/cache'"
+          echo "Running Laravel migrations..."
           $SSH_CMD "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && php artisan migrate --force"
           $SSH_CMD "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && php artisan db:seed --force"
           $SSH_CMD "$SSH_USER@$SSH_HOST" "cd '$DEPLOY_PATH' && php artisan optimize:clear"

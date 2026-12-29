@@ -67,7 +67,9 @@ Admin login comes from `DatabaseSeeder`:
 
 GitHub Actions deploys `main` to Hostinger over SSH:
 
-`domains/sage-orchid-salamander-50.hostingersite.com/public_html`
+`domains/kpvijayafoods.in/public_html`
+
+Live site: `https://kpvijayafoods.in`
 
 Keep the live `.env` on the server. The workflow never uploads or overwrites it.
 
