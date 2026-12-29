@@ -44,7 +44,7 @@ class AuthController extends Controller
             ->first();
 
         if (! $employee || ! Hash::check($data['pin'], $employee->pin)) {
-            return back()->withErrors(['login' => 'Invalid employee ID / mobile or PIN.'])->withInput();
+            return back()->withErrors(['login' => 'Invalid username or PIN.'])->withInput();
         }
 
         if (! $employee->isActive()) {

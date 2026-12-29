@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="{{ public_asset('assets/mobile.css') }}" />
   @stack('styles')
 </head>
-<body data-flash="{{ session('success') ?: ($errors->first() ?: '') }}">
+<body data-flash="{{ session('success') ?: ($errors->first() ?: '') }}" @auth('employee') data-location-url="{{ route('employee.location.store') }}" @endauth>
   <div class="phone-stage">
     <div class="phone-frame">
       @yield('content')
@@ -20,6 +20,10 @@
     </div>
   </div>
   <script src="{{ public_asset('assets/mobile.js') }}"></script>
+  <script src="{{ public_asset('assets/bt-printer.js') }}"></script>
+  @auth('employee')
+    <script src="{{ public_asset('assets/location-tracker.js') }}"></script>
+  @endauth
   @stack('scripts')
 </body>
 </html>

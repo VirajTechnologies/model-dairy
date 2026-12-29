@@ -11,6 +11,16 @@
   </div>
 </header>
 <main class="app-content">
+  <div class="card" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+    <div>
+      <div style="font-size:11px; color:var(--text-muted); text-transform:uppercase; font-weight:700;">Selected Vendor</div>
+      <div style="font-size:15px; font-weight:800;">{{ $shop->name }}</div>
+      @if ($shop->city || $shop->phone)
+        <div style="font-size:12px; color:var(--text-muted);">{{ $shop->city }}@if($shop->city && $shop->phone) • @endif{{ $shop->phone }}</div>
+      @endif
+    </div>
+    <a href="{{ route('employee.orders.create') }}" class="btn btn-soft btn-sm">Change</a>
+  </div>
   <div class="card">
     @foreach ($summary['lines'] as $line)
       <div style="display:flex; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--border);">
@@ -39,5 +49,13 @@
     @endif
     <button class="btn btn-primary btn-block" type="submit">Confirm Order &amp; Generate Receipt</button>
   </form>
+
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+    <a href="{{ route('employee.orders.create', ['shop_id' => $shop->id]) }}" class="btn btn-outline">Edit Order</a>
+    <form method="POST" action="{{ route('employee.orders.cancel') }}" onsubmit="return confirm('Cancel this order?');">
+      @csrf
+      <button type="submit" class="btn btn-outline btn-block" style="border-color:var(--danger); color:var(--danger);">Cancel Order</button>
+    </form>
+  </div>
 </main>
 @endsection

@@ -76,6 +76,7 @@ class EmployeeController extends Controller
         $data = $this->validated($request);
         $data['emp_code'] = $this->nextCode();
         $data['phone'] = digits_only($data['phone']) ?: $data['phone'];
+        $data['plain_pin'] = $data['pin'];
         $data['printer_status'] = 'Offline';
 
         $employee = Employee::query()->create($data);
@@ -90,6 +91,8 @@ class EmployeeController extends Controller
         $data['phone'] = digits_only($data['phone']) ?: $data['phone'];
         if (empty($data['pin'])) {
             unset($data['pin']);
+        } else {
+            $data['plain_pin'] = $data['pin'];
         }
 
         $employee->update($data);
@@ -109,7 +112,7 @@ class EmployeeController extends Controller
     public function resetPin(Request $request, Employee $employee): RedirectResponse
     {
         $pin = (string) random_int(1000, 9999);
-        $employee->update(['pin' => $pin]);
+        $employee->update(['pin' => $pin, 'plain_pin' => $pin]);
         AuditLog::record('PIN Reset', $employee->emp_code, 'New PIN issued');
 
         return back()->with('success', 'New PIN for '.$employee->name.' ('.$employee->emp_code.'): '.$pin);

@@ -106,6 +106,13 @@ class OrderController extends Controller
         ]);
     }
 
+    public function cancel(): RedirectResponse
+    {
+        $this->cart->clear();
+
+        return redirect()->route('employee.home')->with('success', 'Order cancelled.');
+    }
+
     public function store(Request $request): RedirectResponse
     {
         $employee = auth('employee')->user();
@@ -180,7 +187,8 @@ class OrderController extends Controller
     {
         $employee = auth('employee')->user();
         $orders = $employee->orders()
-            ->with('shop')
+            ->with(['shop', 'items'])
+            ->whereDate('created_at', today())
             ->latest()
             ->get();
 

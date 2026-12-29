@@ -15,6 +15,25 @@
   .today-box { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 12px 14px; text-align: center; }
   .today-num { font-size: 22px; font-weight: 800; color: var(--text); }
   .today-lbl { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+  .chart-card { background: #ffffff; border: 1px solid var(--border); border-radius: 16px; padding: 14px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+  .chart-head { display: flex; justify-content: space-between; align-items: center; }
+  .chart-title { font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .chart-sub { font-size: 11px; color: var(--text-muted); font-weight: 600; }
+  .bar-chart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; align-items: end; height: 112px; padding-top: 16px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .bar-val { font-size: 9.5px; font-weight: 700; color: var(--text-muted); white-space: nowrap; }
+  .bar-track { width: 100%; max-width: 24px; height: 68px; background: #f1f5f9; border-radius: 8px; display: flex; align-items: flex-end; overflow: hidden; }
+  .bar-fill { width: 100%; border-radius: 8px 8px 0 0; background: #fca5a5; transition: height 0.3s ease; }
+  .bar-fill.today { background: linear-gradient(180deg, #C20116 0%, #940111 100%); }
+  .bar-lbl { font-size: 10.5px; font-weight: 700; color: var(--text-muted); }
+  .bar-lbl.today { color: var(--primary); }
+  .stack-bar { height: 10px; border-radius: 999px; background: #f1f5f9; overflow: hidden; display: flex; }
+  .stack-seg { height: 100%; }
+  .legend-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; font-size: 11.5px; }
+  .legend-item { display: flex; align-items: center; gap: 5px; font-weight: 700; color: var(--text); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .visit-track { height: 8px; background: #f1f5f9; border-radius: 999px; overflow: hidden; }
+  .visit-fill { height: 100%; background: var(--success); border-radius: 999px; }
   .simple-shop-card { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; box-shadow: var(--shadow); }
   .simple-shop-name { font-size: 15.5px; font-weight: 800; color: var(--text); }
   .simple-shop-area { font-size: 13px; color: var(--text-muted); margin-top: 3px; }
@@ -68,6 +87,59 @@
   <div class="today-strip">
     <div class="today-box"><div class="today-num">{{ $ordersToday }}</div><div class="today-lbl">Orders Today</div></div>
     <div class="today-box"><div class="today-num" style="color:var(--success);">{{ inr($salesToday) }}</div><div class="today-lbl">Today's Total</div></div>
+  </div>
+
+  @php
+    $maxDaily = max(1, $dailySales->max('total'));
+    $totalPay = max(1, array_sum($paymentTotals));
+    $cashPct = round(($paymentTotals['Cash'] / $totalPay) * 100, 1);
+    $upiPct = round(($paymentTotals['UPI'] / $totalPay) * 100, 1);
+    $creditPct = max(0, 100 - $cashPct - $upiPct);
+    $visitPct = $totalShops > 0 ? min(100, round(($visitedToday / $totalShops) * 100)) : 0;
+  @endphp
+
+  <div class="chart-card">
+    <div class="chart-head">
+      <span class="chart-title">7-Day Sales Trend</span>
+      <span class="chart-sub">Confirmed Orders</span>
+    </div>
+    <div class="bar-chart">
+      @foreach ($dailySales as $day)
+        @php
+          $pct = $day['total'] > 0 ? max(8, round(($day['total'] / $maxDaily) * 100)) : 0;
+          $shortVal = $day['total'] >= 1000 ? '₹'.number_format($day['total'] / 1000, 1).'k' : ($day['total'] > 0 ? '₹'.(int) $day['total'] : '0');
+        @endphp
+        <div class="bar-col">
+          <span class="bar-val">{{ $shortVal }}</span>
+          <div class="bar-track">
+            <div class="bar-fill {{ $day['is_today'] ? 'today' : '' }}" style="height: {{ $pct }}%;"></div>
+          </div>
+          <span class="bar-lbl {{ $day['is_today'] ? 'today' : '' }}">{{ $day['label'] }}</span>
+        </div>
+      @endforeach
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-head">
+      <span class="chart-title">Today's Breakdown</span>
+      <span class="chart-sub">{{ $visitedToday }} / {{ $totalShops }} Shops Visited ({{ $visitPct }}%)</span>
+    </div>
+    <div class="visit-track">
+      <div class="visit-fill" style="width: {{ $visitPct }}%;"></div>
+    </div>
+    <div class="stack-bar">
+      @if (array_sum($paymentTotals) > 0)
+        <div class="stack-seg" style="width: {{ $cashPct }}%; background: #16a34a;"></div>
+        <div class="stack-seg" style="width: {{ $upiPct }}%; background: #2563eb;"></div>
+        <div class="stack-seg" style="width: {{ $creditPct }}%; background: #f59e0b;"></div>
+      @endif
+    </div>
+    <div class="legend-row">
+      <div class="legend-item"><span class="legend-dot" style="background:#16a34a;"></span>Cash: {{ inr($paymentTotals['Cash']) }}</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#2563eb;"></span>UPI: {{ inr($paymentTotals['UPI']) }}</div>
+      <div class="legend-item"><span class="legend-dot" style="background:#f59e0b;"></span>Credit: {{ inr($paymentTotals['Credit']) }}</div>
+    </div>
   </div>
 
   <div class="section-header"><span class="section-title" style="font-size:15px;">Tap Shop to Order</span></div>

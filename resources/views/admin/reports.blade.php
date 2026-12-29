@@ -39,7 +39,15 @@
                 @forelse ($report['rows'] as $row)
                     <tr>
                         @foreach ($row as $index => $cell)
-                            <td>@if ($index === count($row) - 1 && is_numeric($cell)) <strong>{{ inr($cell) }}</strong> @else {{ $cell }} @endif</td>
+                            <td>
+                                @if ($index === count($row) - 1 && is_numeric($cell))
+                                    <strong>{{ inr($cell) }}</strong>
+                                @elseif (str_contains($report['headers'][$index] ?? '', '₹') && is_numeric($cell))
+                                    {{ inr($cell) }}
+                                @else
+                                    {{ $cell }}
+                                @endif
+                            </td>
                         @endforeach
                     </tr>
                 @empty

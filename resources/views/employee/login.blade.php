@@ -12,8 +12,7 @@
     <div class="logo-ring">
       <img src="{{ asset('assets/logo.jpg') }}" alt="Kotha's Phani Logo" />
     </div>
-    <div class="brand-pill">It's A Brand • Field Sales</div>
-    <h1>KOTHA'S PHANI</h1>
+    <h1>Vijaya Food Products</h1>
     <p>Employee Order &amp; Thermal Billing</p>
     <div class="hero-curve"></div>
   </div>
@@ -32,12 +31,12 @@
         <form method="POST" action="{{ route('employee.login.submit') }}">
           @csrf
           <div class="form-group">
-            <label class="form-label" for="empId">Employee ID or Mobile</label>
+            <label class="form-label" for="empId">Username</label>
             <div class="input-icon-wrap">
               <span class="input-icon">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
               </span>
-              <input id="empId" name="login" class="form-control" type="text" value="{{ old('login') }}" placeholder="e.g. EMP-104 or 9876543210" required />
+              <input id="empId" name="login" class="form-control" type="text" value="{{ old('login') }}" placeholder="Enter username" required />
             </div>
           </div>
 
@@ -90,32 +89,19 @@
         </div>
       </div>
 
-      <div class="readiness-grid">
+      <div class="readiness-grid" style="grid-template-columns: 1fr;">
         <div class="readiness-item">
           <div class="readiness-dot green">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>
           </div>
           <div>
-            <div class="readiness-title">MTP-II 58mm</div>
-            <div class="readiness-sub"><span class="live-indicator"></span>BT Ready</div>
-          </div>
-        </div>
-        <div class="readiness-item">
-          <div class="readiness-dot red">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>
-          </div>
-          <div>
-            <div class="readiness-title">Cloud Sync</div>
-            <div class="readiness-sub">Online • Laravel</div>
+            <div class="readiness-title" id="loginBtTitle">Bluetooth Printer</div>
+            <div class="readiness-sub" id="loginBtSub"><span class="live-indicator"></span>BT Ready</div>
           </div>
         </div>
       </div>
     </div>
 
-    <div class="login-footer">
-      Authorized Field Representatives Only • <strong>Kotha's Phani</strong>
-      <div style="margin-top:6px;"><a href="{{ route('admin.login') }}" style="color:var(--primary); font-weight:700; text-decoration:none;">Admin Panel</a></div>
-    </div>
   </div>
 </div>
 @endsection
@@ -128,5 +114,20 @@
     empPin.type = isPw ? 'text' : 'password';
     togglePw.textContent = isPw ? 'HIDE' : 'SHOW';
   });
+
+  if (window.BtPrinter) {
+    const btTitle = document.getElementById('loginBtTitle');
+    const btSub = document.getElementById('loginBtSub');
+    if (BtPrinter.shouldUseRawBt()) {
+      btTitle.textContent = 'RawBT Printer';
+      btSub.innerHTML = '<span class="live-indicator"></span>BT Ready (Android APK)';
+    } else {
+      const saved = BtPrinter.getSavedPrinter();
+      if (saved && saved.name) {
+        btTitle.textContent = saved.name;
+        btSub.innerHTML = '<span class="live-indicator"></span>BT Saved';
+      }
+    }
+  }
 </script>
 @endpush

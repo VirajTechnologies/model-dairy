@@ -39,8 +39,8 @@ class ReportController extends Controller
 
     private function range(Request $request): array
     {
-        $from = $request->date('from')?->toDateString() ?: now()->startOfMonth()->toDateString();
-        $to = $request->date('to')?->toDateString() ?: now()->toDateString();
+        $from = $request->date('from')?->toDateString() ?: today()->toDateString();
+        $to = $request->date('to')?->toDateString() ?: today()->toDateString();
         $tab = $request->string('tab')->toString() ?: 'employee';
 
         return [$from, $to, $tab];
@@ -66,19 +66,28 @@ class ReportController extends Controller
     {
         $rows = Employee::query()->orderBy('emp_code')->get()->map(function (Employee $employee) use ($from, $to) {
             $orders = $employee->orders()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
+            $creditSales = (float) (clone $orders)->where('payment_mode', 'Credit')->sum('total');
+            $cashOrders = (float) (clone $orders)->where('payment_mode', 'Cash')->sum('total');
+            $cashDueCollected = (float) $employee->collections()
+                ->where('payment_mode', 'Cash')
+                ->whereDate('collected_at', '>=', $from)
+                ->whereDate('collected_at', '<=', $to)
+                ->sum('amount');
 
             return [
                 $employee->emp_code,
                 $employee->name,
                 $orders->count(),
                 (float) (clone $orders)->whereDate('created_at', today())->sum('total'),
+                $creditSales,
+                $cashOrders + $cashDueCollected,
                 (float) $orders->sum('total'),
             ];
         })->all();
 
         return [
             'filename' => 'employee-sales-report.csv',
-            'headers' => ['Employee ID', 'Employee Name', 'Orders', 'Today Sales (₹)', 'Period Sales (₹)'],
+            'headers' => ['Employee ID', 'Employee Name', 'Orders', 'Today Sales (₹)', 'Credit (₹)', 'Cash Collected (₹)', 'Period Sales (₹)'],
             'rows' => $rows,
         ];
     }

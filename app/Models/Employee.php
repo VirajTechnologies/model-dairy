@@ -13,7 +13,12 @@ class Employee extends Authenticatable
         'phone',
         'username',
         'pin',
+        'plain_pin',
         'printer_status',
+        'last_lat',
+        'last_lng',
+        'last_accuracy',
+        'last_location_at',
         'status',
     ];
 
@@ -26,6 +31,10 @@ class Employee extends Authenticatable
     {
         return [
             'pin' => 'hashed',
+            'last_lat' => 'float',
+            'last_lng' => 'float',
+            'last_accuracy' => 'integer',
+            'last_location_at' => 'datetime',
         ];
     }
 
@@ -47,6 +56,11 @@ class Employee extends Authenticatable
     public function collections(): HasMany
     {
         return $this->hasMany(Collection::class);
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(EmployeeLocation::class);
     }
 
     public function isActive(): bool

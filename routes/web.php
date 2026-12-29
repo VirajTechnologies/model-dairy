@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AuthController as AdminAuthController;
 use App\Http\Controllers\Admin\CollectionController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\EmployeeController;
+use App\Http\Controllers\Admin\LocationController as AdminLocationController;
 use App\Http\Controllers\Admin\OrderController as AdminOrderController;
 use App\Http\Controllers\Admin\ProductCategoryController;
 use App\Http\Controllers\Admin\ProductController;
@@ -14,6 +15,7 @@ use App\Http\Controllers\Admin\ShopController as AdminShopController;
 use App\Http\Controllers\Employee\AuthController as EmployeeAuthController;
 use App\Http\Controllers\Employee\CollectionController as EmployeeCollectionController;
 use App\Http\Controllers\Employee\HomeController;
+use App\Http\Controllers\Employee\LocationController as EmployeeLocationController;
 use App\Http\Controllers\Employee\OrderController as EmployeeOrderController;
 use App\Http\Controllers\Employee\ShopController as EmployeeShopController;
 use Illuminate\Support\Facades\Route;
@@ -31,10 +33,12 @@ Route::middleware('employee')->group(function () {
     Route::get('/orders/create', [EmployeeOrderController::class, 'create'])->name('employee.orders.create');
     Route::post('/orders/cart', [EmployeeOrderController::class, 'saveCart'])->name('employee.orders.cart');
     Route::get('/orders/review', [EmployeeOrderController::class, 'review'])->name('employee.orders.review');
+    Route::post('/orders/cancel', [EmployeeOrderController::class, 'cancel'])->name('employee.orders.cancel');
     Route::post('/orders', [EmployeeOrderController::class, 'store'])->name('employee.orders.store');
     Route::get('/history', [EmployeeOrderController::class, 'history'])->name('employee.history');
     Route::get('/receipts/{order}', [EmployeeOrderController::class, 'receipt'])->name('employee.receipts.show');
     Route::get('/printer', [EmployeeOrderController::class, 'printer'])->name('employee.printer');
+    Route::post('/location', [EmployeeLocationController::class, 'store'])->name('employee.location.store');
 });
 
 Route::prefix('admin')->name('admin.')->group(function () {
@@ -63,6 +67,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::put('/employees/{employee}', [EmployeeController::class, 'update'])->name('employees.update');
         Route::post('/employees/{employee}/toggle', [EmployeeController::class, 'toggle'])->name('employees.toggle');
         Route::post('/employees/{employee}/reset-pin', [EmployeeController::class, 'resetPin'])->name('employees.reset-pin');
+        Route::get('/locations/data', [AdminLocationController::class, 'data'])->name('locations.data');
+        Route::get('/locations', [AdminLocationController::class, 'index'])->name('locations');
         Route::get('/products/data', [ProductController::class, 'data'])->name('products.data');
         Route::get('/products', [ProductController::class, 'index'])->name('products');
         Route::post('/products', [ProductController::class, 'store'])->name('products.store');

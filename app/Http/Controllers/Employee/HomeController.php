@@ -16,12 +16,42 @@ class HomeController extends Controller
             ->whereDate('created_at', today())
             ->get();
 
+        $start = today()->subDays(6);
+        $recentByDay = $employee->orders()
+            ->where('status', 'Confirmed')
+            ->whereDate('created_at', '>=', $start)
+            ->get()
+            ->groupBy(fn ($order) => $order->created_at->toDateString());
+
+        $dailySales = collect(range(6, 0))->map(function (int $daysAgo) use ($recentByDay) {
+            $date = today()->subDays($daysAgo);
+            $dayOrders = $recentByDay->get($date->toDateString(), collect());
+
+            return [
+                'label' => $daysAgo === 0 ? 'Today' : $date->format('D'),
+                'total' => (float) $dayOrders->sum('total'),
+                'count' => $dayOrders->count(),
+                'is_today' => $daysAgo === 0,
+            ];
+        })->values();
+
+        $paymentTotals = [
+            'Cash' => (float) $todayOrders->where('payment_mode', 'Cash')->sum('total'),
+            'UPI' => (float) $todayOrders->where('payment_mode', 'UPI')->sum('total'),
+            'Credit' => (float) $todayOrders->where('payment_mode', 'Credit')->sum('total'),
+        ];
+
         $shops = Shop::query()->orderBy('name')->get();
+        $visitedToday = $todayOrders->pluck('shop_id')->unique()->count();
 
         return view('employee.home', [
             'employee' => $employee,
             'ordersToday' => $todayOrders->count(),
-            'salesToday' => $todayOrders->sum('total'),
+            'salesToday' => (float) $todayOrders->sum('total'),
+            'visitedToday' => $visitedToday,
+            'totalShops' => $shops->count(),
+            'dailySales' => $dailySales,
+            'paymentTotals' => $paymentTotals,
             'shops' => $shops,
         ]);
     }

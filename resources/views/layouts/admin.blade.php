@@ -91,6 +91,7 @@
                                 ['categories', 'admin.categories', 'ri-price-tag-3-line', 'Category Master'],
                                 ['units', 'admin.units', 'ri-ruler-line', 'Unit Master'],
                                 ['employees', 'admin.employees', 'ri-team-line', 'Employees'],
+                                ['locations', 'admin.locations', 'ri-map-pin-line', 'Employee Locations'],
                                 ['products', 'admin.products', 'ri-shopping-bag-3-line', 'Products & Pricing'],
                                 ['shops', 'admin.shops', 'ri-store-2-line', 'Retail Shops'],
                                 ['orders', 'admin.orders', 'ri-file-list-3-line', 'Orders & Receipts'],

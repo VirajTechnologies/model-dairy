@@ -131,9 +131,17 @@ class ProductController extends Controller
             return null;
         }
 
-        $path = $request->file('photo')->store('products', 'public');
+        $file = $request->file('photo');
+        $dir = public_path('assets/products');
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
 
-        return 'storage/'.$path;
+        $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg');
+        $filename = 'prod_'.uniqid('', true).'.'.$ext;
+        $file->move($dir, $filename);
+
+        return 'assets/products/'.$filename;
     }
 
     private function nextSku(): string
