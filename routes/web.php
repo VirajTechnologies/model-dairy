@@ -80,6 +80,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/shops', [AdminShopController::class, 'store'])->name('shops.store');
         Route::get('/orders/data', [AdminOrderController::class, 'data'])->name('orders.data');
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('orders');
+        Route::put('/orders/{order}', [AdminOrderController::class, 'update'])->name('orders.update');
         Route::post('/orders/{order}/void', [AdminOrderController::class, 'void'])->name('orders.void');
         Route::get('/orders/export', [AdminOrderController::class, 'export'])->name('orders.export');
         Route::get('/collections/data', [CollectionController::class, 'data'])->name('collections.data');

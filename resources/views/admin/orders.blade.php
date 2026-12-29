@@ -82,6 +82,68 @@
         </form>
     </div>
 </div>
+<div class="modal fade" id="editOrderModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <form class="modal-content" method="POST" id="editOrderForm">
+            @csrf
+            @method('PUT')
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Order <span id="editOrderReceipt" class="text-primary"></span></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label">Retail Shop</label>
+                        <input id="editOrderShop" class="form-control" readonly>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Employee</label>
+                        <input id="editOrderEmp" class="form-control" readonly>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Payment Mode *</label>
+                        <select name="payment_mode" id="editOrderPayment" class="form-select" required>
+                            <option value="Cash">Cash</option>
+                            <option value="UPI">UPI</option>
+                            <option value="Credit">Credit</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive mb-2">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th style="width:95px;">Rate (₹)</th>
+                                <th style="width:105px;">Qty</th>
+                                <th style="width:110px;">Amount (₹)</th>
+                                <th style="width:52px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="editOrderItemsBody"></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                    <select id="addOrderProductSelect" class="form-select" style="max-width:280px;">
+                        <option value="">+ Add another product...</option>
+                        @foreach ($products as $prod)
+                            <option value="{{ $prod->id }}" data-name="{{ $prod->name }}" data-price="{{ (float) $prod->price }}">{{ $prod->name }} ({{ inr($prod->price) }})</option>
+                        @endforeach
+                    </select>
+                    <button type="button" id="addOrderProductBtn" class="btn btn-soft-primary btn-sm">Add Item</button>
+                    <div class="ms-auto fs-15 fw-bold">Total: <span id="editOrderGrandTotal" class="text-primary">₹0</span></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
 <div class="modal fade" id="receiptModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -127,6 +189,7 @@
       { data: null, orderable: false, searchable: false, className: 'text-nowrap', render: function (data, type, row) {
           let html = '<button class="btn btn-soft-secondary btn-sm btn-icon js-view-order" type="button" title="View" aria-label="View"><i class="ri-eye-line"></i></button>';
           if (row.status !== 'Voided') {
+            html += ' <button class="btn btn-soft-primary btn-sm btn-icon js-edit-order" type="button" title="Edit" aria-label="Edit"><i class="ri-pencil-line"></i></button>';
             html += ' <button class="btn btn-soft-danger btn-sm btn-icon js-void-order" type="button" title="Void" aria-label="Void"><i class="ri-close-circle-line"></i></button>';
           }
           return html;
@@ -136,10 +199,91 @@
   jQuery('#ordTable').on('click', '.js-view-order', function () {
     viewReceipt(tableRowData(ordTable, this));
   });
+  jQuery('#ordTable').on('click', '.js-edit-order', function () {
+    openEditOrder(tableRowData(ordTable, this));
+  });
   jQuery('#ordTable').on('click', '.js-void-order', function () {
     const row = tableRowData(ordTable, this);
     openVoid(row.id, row.receipt_no);
   });
+
+  const editOrderModal = new bootstrap.Modal(document.getElementById('editOrderModal'));
+  let editItemsState = [];
+
+  function renderEditOrderItems() {
+    const tbody = document.getElementById('editOrderItemsBody');
+    let grand = 0;
+    tbody.innerHTML = editItemsState.map((item, idx) => {
+      const amt = item.qty * item.rate;
+      grand += amt;
+      return `<tr>
+        <td>
+          <strong>${escapeHtml(item.name)}</strong>
+          <input type="hidden" name="items[${idx}][product_id]" value="${item.product_id}">
+        </td>
+        <td>${formatINR(item.rate)}</td>
+        <td><input type="number" min="1" class="form-control form-control-sm js-edit-qty" data-idx="${idx}" name="items[${idx}][qty]" value="${item.qty}" required></td>
+        <td><strong>${formatINR(amt)}</strong></td>
+        <td class="text-center"><button type="button" class="btn btn-soft-danger btn-sm btn-icon js-remove-edit-item" data-idx="${idx}" title="Remove"><i class="ri-delete-bin-line"></i></button></td>
+      </tr>`;
+    }).join('');
+    document.getElementById('editOrderGrandTotal').textContent = formatINR(grand);
+  }
+
+  document.getElementById('editOrderItemsBody').addEventListener('input', (e) => {
+    const inp = e.target.closest('.js-edit-qty');
+    if (!inp) return;
+    const idx = Number(inp.dataset.idx);
+    editItemsState[idx].qty = Math.max(1, parseInt(inp.value || '1', 10));
+    renderEditOrderItems();
+  });
+
+  document.getElementById('editOrderItemsBody').addEventListener('click', (e) => {
+    const btn = e.target.closest('.js-remove-edit-item');
+    if (!btn) return;
+    if (editItemsState.length <= 1) {
+      alert('Order must have at least 1 item.');
+      return;
+    }
+    editItemsState.splice(Number(btn.dataset.idx), 1);
+    renderEditOrderItems();
+  });
+
+  document.getElementById('addOrderProductBtn').addEventListener('click', () => {
+    const sel = document.getElementById('addOrderProductSelect');
+    const opt = sel.options[sel.selectedIndex];
+    if (!sel.value) return;
+    const pid = Number(sel.value);
+    const existing = editItemsState.find((i) => i.product_id === pid);
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      editItemsState.push({
+        product_id: pid,
+        name: opt.getAttribute('data-name'),
+        rate: parseFloat(opt.getAttribute('data-price') || '0'),
+        qty: 1
+      });
+    }
+    sel.value = '';
+    renderEditOrderItems();
+  });
+
+  window.openEditOrder = function (o) {
+    document.getElementById('editOrderForm').action = @json(url('/admin/orders')) + '/' + o.id;
+    document.getElementById('editOrderReceipt').textContent = '#' + o.receipt_no;
+    document.getElementById('editOrderShop').value = o.shop ? o.shop.name : (o.shop_name || '');
+    document.getElementById('editOrderEmp').value = o.employee ? o.employee.name : (o.employee_name || '');
+    document.getElementById('editOrderPayment').value = o.payment_mode || 'Cash';
+    editItemsState = (o.items || []).map((item) => ({
+      product_id: Number(item.product_id),
+      name: item.product_name,
+      rate: parseFloat(item.rate),
+      qty: parseInt(item.qty, 10)
+    }));
+    renderEditOrderItems();
+    editOrderModal.show();
+  };
   window.openVoid = function (id, receipt) {
     document.getElementById('voidForm').action = @json(url('/admin/orders')) + '/' + id + '/void';
     document.getElementById('voidReceiptNo').value = receipt;

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Employee;
 use App\Models\Order;
+use App\Models\Product;
 use App\Models\Shop;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +24,7 @@ class OrderController extends Controller
             'auditLogs' => AuditLog::query()->latest()->limit(20)->get(),
             'orderShops' => Shop::query()->orderBy('name')->pluck('name'),
             'orderEmployees' => Employee::query()->orderBy('name')->pluck('name'),
+            'products' => Product::query()->where('availability', 'Active')->orderBy('name')->get(['id', 'name', 'unit', 'price']),
         ]);
     }
 
@@ -101,6 +103,83 @@ class OrderController extends Controller
         });
 
         return back()->with('success', 'Receipt '.$order->receipt_no.' voided & logged');
+    }
+
+    public function update(Request $request, Order $order): RedirectResponse
+    {
+        if ($order->status === 'Voided') {
+            return back()->withErrors(['order' => 'Voided orders cannot be edited.']);
+        }
+
+        $data = $request->validate([
+            'payment_mode' => ['required', 'in:Cash,UPI,Credit'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.product_id' => ['required', 'integer', 'exists:products,id'],
+            'items.*.qty' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $grouped = [];
+        foreach ($data['items'] as $row) {
+            $pid = (int) $row['product_id'];
+            $grouped[$pid] = ($grouped[$pid] ?? 0) + (int) $row['qty'];
+        }
+
+        $products = Product::query()->whereIn('id', array_keys($grouped))->get()->keyBy('id');
+        $existingRates = $order->items()->pluck('rate', 'product_id');
+
+        DB::transaction(function () use ($order, $data, $grouped, $products, $existingRates) {
+            $order->load('shop');
+
+            if ($order->payment_mode === 'Credit' && $order->shop) {
+                $order->shop->decrement('credit_due', min((float) $order->shop->credit_due, (float) $order->total));
+            }
+
+            $order->items()->delete();
+
+            $subtotal = 0.0;
+            $unitsCount = 0;
+
+            foreach ($grouped as $productId => $qty) {
+                $product = $products->get($productId);
+                if (! $product) {
+                    continue;
+                }
+                $rate = (float) ($existingRates->get($productId) ?? $product->price);
+                $amount = round($qty * $rate, 2);
+                $subtotal += $amount;
+                $unitsCount += $qty;
+
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'unit' => $product->unit,
+                    'qty' => $qty,
+                    'rate' => $rate,
+                    'amount' => $amount,
+                ]);
+            }
+
+            $discountPercent = (float) $order->discount_percent;
+            $discountAmount = round($subtotal * ($discountPercent / 100), 2);
+            $total = max(0, round($subtotal - $discountAmount, 2));
+
+            $order->update([
+                'payment_mode' => $data['payment_mode'],
+                'subtotal' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'total' => $total,
+                'items_count' => count($grouped),
+                'units_count' => $unitsCount,
+            ]);
+
+            if ($data['payment_mode'] === 'Credit' && $order->shop) {
+                $order->shop->increment('credit_due', $total);
+            }
+
+            AuditLog::record('Edited Order', $order->receipt_no, ($order->shop?->name ?? '').' • '.$data['payment_mode'].' • '.inr($total));
+        });
+
+        return back()->with('success', 'Order '.$order->receipt_no.' updated!');
     }
 
     public function export(): StreamedResponse
