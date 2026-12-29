@@ -9,7 +9,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     env:
-      DEPLOY_PATH: domains/sage-orchid-salamander-50.hostingersite.com/public_html
+      DEPLOY_PATH: domains/kpvijayafoods.in/public_html
     steps:
       - uses: actions/checkout@v4
 
@@ -29,7 +29,7 @@ jobs:
         run: |
           set -euo pipefail
 
-          if [ "$DEPLOY_PATH" != "domains/sage-orchid-salamander-50.hostingersite.com/public_html" ]; then
+          if [ "$DEPLOY_PATH" != "domains/kpvijayafoods.in/public_html" ]; then
             echo "Refusing deploy. Files can only go to this site public_html."
             exit 1
           fi
