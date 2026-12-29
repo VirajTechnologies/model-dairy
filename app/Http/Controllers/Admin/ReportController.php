@@ -101,19 +101,26 @@ class ReportController extends Controller
             ->get()
             ->keyBy('product_id');
 
-        $rows = Product::query()->orderBy('sku')->get()->map(function (Product $product) use ($sold) {
-            $row = $sold->get($product->id);
+        $rows = Product::query()
+            ->whereIn('id', $sold->keys())
+            ->orderBy('sku')
+            ->get()
+            ->filter(fn (Product $product) => (int) ($sold->get($product->id)->qty_sold ?? 0) > 0)
+            ->map(function (Product $product) use ($sold) {
+                $row = $sold->get($product->id);
 
-            return [
-                $product->sku,
-                $product->name,
-                $product->category,
-                (int) ($row->qty_sold ?? 0),
-                (float) $product->mrp,
-                (float) $product->price,
-                (float) ($row->revenue ?? 0),
-            ];
-        })->all();
+                return [
+                    $product->sku,
+                    $product->name,
+                    $product->category,
+                    (int) $row->qty_sold,
+                    (float) $product->mrp,
+                    (float) $product->price,
+                    (float) $row->revenue,
+                ];
+            })
+            ->values()
+            ->all();
 
         return [
             'filename' => 'product-sales-report.csv',

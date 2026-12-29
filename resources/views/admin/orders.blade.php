@@ -69,27 +69,6 @@
         </div>
     </div>
 </div>
-<div class="card">
-    <div class="card-header d-flex align-items-center"><h4 class="card-title mb-0 flex-grow-1">Recent Admin Audit Trail</h4><span class="badge bg-primary-subtle text-primary">Activity Log</span></div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-bordered table-striped align-middle mb-0">
-                <thead><tr><th>Time</th><th>Admin</th><th>Action</th><th>Target</th><th>Details</th></tr></thead>
-                <tbody>
-                @foreach ($auditLogs as $log)
-                    <tr>
-                        <td>{{ $log->created_at->format('Y-m-d H:i') }}</td>
-                        <td>{{ $log->actor }}</td>
-                        <td><span class="badge bg-warning-subtle text-warning">{{ $log->action }}</span></td>
-                        <td><strong>{{ $log->target }}</strong></td>
-                        <td>{{ $log->detail }}</td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
 <div class="modal fade" id="voidModal" tabindex="-1">
     <div class="modal-dialog">
         <form class="modal-content" method="POST" id="voidForm">
