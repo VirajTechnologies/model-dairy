@@ -103,3 +103,4 @@
 
 @include('employee.partials.nav', ['active' => 'reports'])
 @endsection
+
