@@ -17,7 +17,7 @@
 <div class="card">
     <div class="card-header">
         <ul class="nav nav-tabs-custom card-header-tabs">
-            @foreach (['employee' => 'Employee-wise', 'product' => 'Product-wise', 'shop' => 'Shop-wise', 'date' => 'Date-wise', 'payment' => 'Payment Mode'] as $key => $label)
+            @foreach (['employee' => 'Employee-wise', 'employee_product' => 'Item wise Sales Report', 'product' => 'Product-wise', 'shop' => 'Shop-wise', 'date' => 'Date-wise', 'payment' => 'Payment Mode'] as $key => $label)
                 <li class="nav-item">
                     <a class="nav-link {{ $tab === $key ? 'active' : '' }}" href="{{ route('admin.reports', ['tab' => $key, 'from' => $from, 'to' => $to]) }}">{{ $label }}</a>
                 </li>
@@ -59,6 +59,13 @@
                     </tr>
                 @endforeach
                 </tbody>
+                <tfoot>
+                    <tr class="table-light">
+                        @foreach ($report['headers'] as $index => $header)
+                            <th class="fw-bold">@if ($index === 0) Total @endif</th>
+                        @endforeach
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </div>
@@ -67,7 +74,42 @@
 @push('scripts') @include('admin.partials.datatables-js') @endpush
 @push('page-scripts')
 <script>
-  initDataTable('#reportTable', { pageLength: 10 });
+  const reportTable = initDataTable('#reportTable', { pageLength: 10 });
+  const reportHeaders = @json($report['headers']);
+
+  function updateReportTotals() {
+    if (!reportTable) return;
+    const footerCells = document.querySelectorAll('#reportTable tfoot th');
+    const skipPriceCols = ['MRP (₹)', 'Selling Price (₹)'];
+    const sums = reportHeaders.map(() => 0);
+
+    reportTable.rows({ search: 'applied' }).nodes().each(function (tr) {
+      const tds = tr.querySelectorAll('td');
+      reportHeaders.forEach((h, idx) => {
+        if (idx === 0 || skipPriceCols.includes(h)) return;
+        const isQtyOrOrder = ['Orders', 'Total Orders', 'Orders Count', 'Qty Sold'].includes(h);
+        const isMoney = h.includes('₹');
+        if (!isQtyOrOrder && !isMoney) return;
+        const raw = (tds[idx]?.textContent || '').replace(/[^0-9.-]/g, '');
+        const num = parseFloat(raw);
+        if (!Number.isNaN(num)) sums[idx] += num;
+      });
+    });
+
+    reportHeaders.forEach((h, idx) => {
+      if (!footerCells[idx] || idx === 0 || skipPriceCols.includes(h)) return;
+      if (['Orders', 'Total Orders', 'Orders Count', 'Qty Sold'].includes(h)) {
+        footerCells[idx].textContent = sums[idx].toLocaleString('en-IN');
+      } else if (h.includes('₹')) {
+        footerCells[idx].textContent = formatINR(sums[idx]);
+      }
+    });
+  }
+
+  if (reportTable) {
+    updateReportTotals();
+    reportTable.on('draw', updateReportTotals);
+  }
 
   (function () {
     const form = document.getElementById('reportFilterForm');

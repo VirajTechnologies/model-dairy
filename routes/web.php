@@ -17,6 +17,7 @@ use App\Http\Controllers\Employee\CollectionController as EmployeeCollectionCont
 use App\Http\Controllers\Employee\HomeController;
 use App\Http\Controllers\Employee\LocationController as EmployeeLocationController;
 use App\Http\Controllers\Employee\OrderController as EmployeeOrderController;
+use App\Http\Controllers\Employee\ReportController as EmployeeReportController;
 use App\Http\Controllers\Employee\ShopController as EmployeeShopController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,7 +36,11 @@ Route::middleware('employee')->group(function () {
     Route::get('/orders/review', [EmployeeOrderController::class, 'review'])->name('employee.orders.review');
     Route::post('/orders/cancel', [EmployeeOrderController::class, 'cancel'])->name('employee.orders.cancel');
     Route::post('/orders', [EmployeeOrderController::class, 'store'])->name('employee.orders.store');
+    Route::get('/orders/{order}/edit', [EmployeeOrderController::class, 'edit'])->name('employee.orders.edit');
+    Route::put('/orders/{order}', [EmployeeOrderController::class, 'update'])->name('employee.orders.update');
+    Route::post('/orders/{order}/void', [EmployeeOrderController::class, 'void'])->name('employee.orders.void');
     Route::get('/history', [EmployeeOrderController::class, 'history'])->name('employee.history');
+    Route::get('/reports', EmployeeReportController::class)->name('employee.reports');
     Route::get('/receipts/{order}', [EmployeeOrderController::class, 'receipt'])->name('employee.receipts.show');
     Route::get('/printer', [EmployeeOrderController::class, 'printer'])->name('employee.printer');
     Route::post('/location', [EmployeeLocationController::class, 'store'])->name('employee.location.store');

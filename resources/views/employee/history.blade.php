@@ -40,6 +40,8 @@
           'units_count' => (int) $order->units_count,
           'total' => inr($order->total, 2),
           'receipt_url' => route('employee.receipts.show', $order),
+          'edit_url' => route('employee.orders.edit', $order),
+          'void_url' => route('employee.orders.void', $order),
           'items' => $order->items->map(fn ($item) => [
             'name' => $item->product_name,
             'qty' => (int) $item->qty,
@@ -66,6 +68,9 @@
             <button type="button" class="btn btn-soft btn-sm" onclick="openOrderModal({{ $order->id }})" title="View Order Details" aria-label="View Order Details" style="display:inline-flex; align-items:center; justify-content:center;">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
+            @if ($order->status !== 'Voided')
+              <a href="{{ route('employee.orders.edit', $order) }}" class="btn btn-soft btn-sm" title="Edit Order" aria-label="Edit Order">✏️</a>
+            @endif
             <a href="{{ route('employee.receipts.show', $order) }}" class="btn btn-soft btn-sm" title="View / Reprint" aria-label="View / Reprint">🖨️</a>
           </div>
         </div>
@@ -106,9 +111,13 @@
         <span id="mOrderTotal" style="color:var(--primary);"></span>
       </div>
     </div>
-    <div class="order-modal-footer">
-      <button type="button" id="closeOrderModalBtn" class="btn btn-outline" style="flex:1;">Close</button>
-      <a id="mPrintLink" href="#" class="btn btn-primary" style="flex:1;">🖨️ Print Receipt</a>
+    <div class="order-modal-footer" style="flex-wrap:wrap;">
+      <a id="mEditLink" href="#" class="btn btn-outline" style="flex:1;">✏️ Edit</a>
+      <form id="mVoidForm" method="POST" action="#" style="flex:1;" onsubmit="return confirm('Cancel this order?');">
+        @csrf
+        <button type="submit" class="btn btn-outline btn-block" style="border-color:var(--danger); color:var(--danger);">Cancel Order</button>
+      </form>
+      <a id="mPrintLink" href="#" class="btn btn-primary" style="flex:1 1 100%;">🖨️ Print Receipt</a>
     </div>
   </div>
 </div>
@@ -149,6 +158,13 @@
       document.getElementById('mUnitsCount').textContent = data.units_count;
       document.getElementById('mOrderTotal').textContent = data.total;
       document.getElementById('mPrintLink').href = data.receipt_url;
+      const editLink = document.getElementById('mEditLink');
+      const voidForm = document.getElementById('mVoidForm');
+      const isVoided = data.status === 'Voided';
+      editLink.style.display = isVoided ? 'none' : '';
+      voidForm.style.display = isVoided ? 'none' : '';
+      editLink.href = data.edit_url;
+      voidForm.action = data.void_url;
 
       orderItemsEl.innerHTML = '';
       (data.items || []).forEach((item) => {
@@ -182,7 +198,6 @@
   };
 
   document.getElementById('closeOrderModal').addEventListener('click', closeOrderModal);
-  document.getElementById('closeOrderModalBtn').addEventListener('click', closeOrderModal);
   orderModal.addEventListener('click', (e) => { if (e.target === orderModal) closeOrderModal(); });
 </script>
 @endpush

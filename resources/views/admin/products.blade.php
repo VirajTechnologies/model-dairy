@@ -54,7 +54,7 @@
         </div>
         <div class="table-responsive">
             <table id="prodTable" class="table table-bordered table-striped align-middle w-100">
-                <thead><tr><th>SKU</th><th>Product & Image</th><th>Category</th><th>Pack / Unit</th><th>MRP (₹)</th><th>Selling Price (₹)</th><th>Stock</th><th>Availability</th><th>Action</th></tr></thead>
+                <thead><tr><th>Order</th><th>SKU</th><th>Product & Image</th><th>Category</th><th>Pack / Unit</th><th>MRP (₹)</th><th>Selling Price (₹)</th><th>Stock</th><th>Availability</th><th>Action</th></tr></thead>
                 <tbody></tbody>
             </table>
         </div>
@@ -75,7 +75,10 @@
                         <input id="pImgUrl" name="image" class="form-control mt-2" type="text" placeholder="Or paste image URL / path..." />
                     </div>
                 </div>
-                <div class="mb-3"><label class="form-label">Product Name *</label><input id="pName" name="name" class="form-control" required /></div>
+                <div class="row">
+                    <div class="col-md-8 mb-3"><label class="form-label">Product Name *</label><input id="pName" name="name" class="form-control" required /></div>
+                    <div class="col-md-4 mb-3"><label class="form-label">Display Order</label><input id="pOrder" name="sort_order" class="form-control" type="number" min="0" value="0" /></div>
+                </div>
                 <div class="row">
                     <div class="col-md-6 mb-3"><label class="form-label">Category *</label>
                         <select id="pCat" name="category_id" class="form-select" required>
@@ -142,6 +145,7 @@
       { id: 'filterAvailability', name: 'availability' }
     ],
     columns: [
+      { data: 'sort_order', searchable: false, render: function (data, type) { return type === 'display' ? '<span class="badge bg-light text-dark">' + escapeHtml(data ?? 0) + '</span>' : (data ?? 0); } },
       { data: 'sku', render: function (data, type) { return type === 'display' ? '<strong>' + escapeHtml(data) + '</strong>' : data; } },
       { data: 'name', render: function (data, type, row) {
           if (type !== 'display') return data;
@@ -175,6 +179,7 @@
     document.getElementById('prodForm').action = @json(route('admin.products.store'));
     document.getElementById('prodMethod').value = 'POST';
     document.getElementById('prodForm').reset();
+    document.getElementById('pOrder').value = '0';
     document.getElementById('pAvailability').value = 'Active';
     document.getElementById('pImgPreview').src = fallback;
   };
@@ -183,6 +188,7 @@
     document.getElementById('prodForm').action = @json(url('/admin/products')) + '/' + p.id;
     document.getElementById('prodMethod').value = 'PUT';
     document.getElementById('pName').value = p.name;
+    document.getElementById('pOrder').value = p.sort_order ?? 0;
     document.getElementById('pCat').value = p.category_id;
     document.getElementById('pUnit').value = p.unit_id;
     document.getElementById('pMrp').value = p.mrp;

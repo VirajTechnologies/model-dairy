@@ -56,6 +56,7 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         unset($data['photo']);
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data = $this->withCategoryName($data);
         $data = $this->withUnitName($data);
         $data['sku'] = $this->nextSku();
@@ -71,6 +72,7 @@ class ProductController extends Controller
     {
         $data = $this->validated($request);
         unset($data['photo']);
+        $data['sort_order'] = (int) ($data['sort_order'] ?? 0);
         $data = $this->withCategoryName($data);
         $data = $this->withUnitName($data);
         $uploaded = $this->storeImage($request);
@@ -97,6 +99,7 @@ class ProductController extends Controller
     private function validated(Request $request): array
     {
         return $request->validate([
+            'sort_order' => ['nullable', 'integer', 'min:0'],
             'name' => ['required', 'string', 'max:160'],
             'category_id' => ['required', 'exists:product_categories,id'],
             'unit_id' => ['required', 'exists:product_units,id'],

@@ -43,7 +43,7 @@ class OrderController extends Controller
         abort_unless($shop, 404);
         $this->cart->setShop($shop->id);
 
-        $products = Product::query()->where('availability', 'Active')->orderBy('category')->orderBy('name')->get();
+        $products = Product::query()->where('availability', 'Active')->orderBy('sort_order')->orderBy('name')->get();
         $quantities = $this->cart->get()['items'] ?? [];
         $categories = ProductCategory::query()
             ->where(function ($query) use ($products) {
@@ -181,6 +181,143 @@ class OrderController extends Controller
             'employee' => $employee,
             'order' => $order,
         ]);
+    }
+
+    public function edit(Order $order): View|RedirectResponse
+    {
+        $employee = auth('employee')->user();
+        abort_unless($order->employee_id === $employee->id, 403);
+
+        if ($order->status === 'Voided') {
+            return redirect()->route('employee.history')->withErrors(['order' => 'Cancelled orders cannot be edited.']);
+        }
+
+        $order->load(['shop', 'items']);
+        $products = Product::query()->where('availability', 'Active')->orderBy('sort_order')->orderBy('name')->get();
+        $quantities = $order->items->pluck('qty', 'product_id')->map(fn ($q) => (int) $q)->all();
+
+        return view('employee.order-edit', [
+            'employee' => $employee,
+            'order' => $order,
+            'shop' => $order->shop,
+            'products' => $products,
+            'quantities' => $quantities,
+        ]);
+    }
+
+    public function update(Request $request, Order $order): RedirectResponse
+    {
+        $employee = auth('employee')->user();
+        abort_unless($order->employee_id === $employee->id, 403);
+
+        if ($order->status === 'Voided') {
+            return redirect()->route('employee.history')->withErrors(['order' => 'Cancelled orders cannot be edited.']);
+        }
+
+        $data = $request->validate([
+            'payment_mode' => ['required', 'in:Cash,UPI,Credit'],
+            'qty' => ['required', 'array'],
+            'qty.*' => ['nullable', 'integer', 'min:0'],
+        ]);
+
+        $filtered = [];
+        foreach ($data['qty'] as $productId => $qty) {
+            $qty = (int) $qty;
+            if ($qty > 0) {
+                $filtered[(int) $productId] = $qty;
+            }
+        }
+
+        if (empty($filtered)) {
+            return back()->withErrors(['qty' => 'Keep at least one product quantity.']);
+        }
+
+        $products = Product::query()->whereIn('id', array_keys($filtered))->get()->keyBy('id');
+        $existingRates = $order->items()->pluck('rate', 'product_id');
+
+        DB::transaction(function () use ($order, $data, $filtered, $products, $existingRates, $employee) {
+            $order->load('shop');
+
+            if ($order->payment_mode === 'Credit' && $order->shop) {
+                $order->shop->decrement('credit_due', min((float) $order->shop->credit_due, (float) $order->total));
+            }
+
+            $order->items()->delete();
+
+            $subtotal = 0.0;
+            $unitsCount = 0;
+
+            foreach ($filtered as $productId => $qty) {
+                $product = $products->get($productId);
+                if (! $product) {
+                    continue;
+                }
+                $rate = (float) ($existingRates->get($productId) ?? $product->price);
+                $amount = round($qty * $rate, 2);
+                $subtotal += $amount;
+                $unitsCount += $qty;
+
+                $order->items()->create([
+                    'product_id' => $product->id,
+                    'product_name' => $product->name,
+                    'unit' => $product->unit,
+                    'qty' => $qty,
+                    'rate' => $rate,
+                    'amount' => $amount,
+                ]);
+            }
+
+            $discountPercent = (float) $order->discount_percent;
+            $discountAmount = round($subtotal * ($discountPercent / 100), 2);
+            $total = max(0, round($subtotal - $discountAmount, 2));
+
+            $order->update([
+                'payment_mode' => $data['payment_mode'],
+                'subtotal' => $subtotal,
+                'discount_amount' => $discountAmount,
+                'total' => $total,
+                'items_count' => count($filtered),
+                'units_count' => $unitsCount,
+            ]);
+
+            if ($data['payment_mode'] === 'Credit' && $order->shop) {
+                $order->shop->increment('credit_due', $total);
+            }
+
+            AuditLog::record('Edited Order', $order->receipt_no, ($order->shop?->name ?? '').' • '.$data['payment_mode'], $employee->name);
+        });
+
+        return redirect()->route('employee.receipts.show', $order)->with('success', 'Order #'.$order->receipt_no.' updated!');
+    }
+
+    public function void(Request $request, Order $order): RedirectResponse
+    {
+        $employee = auth('employee')->user();
+        abort_unless($order->employee_id === $employee->id, 403);
+
+        if ($order->status === 'Voided') {
+            return redirect()->route('employee.history')->withErrors(['order' => 'This order is already cancelled.']);
+        }
+
+        $reason = trim($request->string('reason')->toString()) ?: 'Cancelled by employee';
+
+        DB::transaction(function () use ($order, $reason, $employee) {
+            $order->load('shop');
+
+            if ($order->payment_mode === 'Credit' && $order->shop) {
+                $order->shop->decrement('credit_due', min((float) $order->shop->credit_due, (float) $order->total));
+            }
+
+            $order->update([
+                'status' => 'Voided',
+                'void_reason' => $reason,
+                'voided_at' => now(),
+            ]);
+
+            AuditLog::record('Voided Bill', $order->receipt_no, $reason, $employee->name);
+        });
+
+        return redirect()->route('employee.history')->with('success', 'Order #'.$order->receipt_no.' cancelled.');
     }
 
     public function history(Request $request): View

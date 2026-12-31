@@ -80,8 +80,8 @@
   <div class="two-tiles">
     <a href="{{ route('employee.shops', ['new' => 1]) }}" class="simple-tile"><div class="tile-emoji">🏪</div><div class="tile-label">Add Shop</div></a>
     <a href="{{ route('employee.collections') }}" class="simple-tile"><div class="tile-emoji">💰</div><div class="tile-label">Collect Due</div></a>
-    <a href="{{ route('employee.history') }}" class="simple-tile"><div class="tile-emoji">🧾</div><div class="tile-label">My Bills</div></a>
-    <a href="{{ route('employee.printer') }}" class="simple-tile"><div class="tile-emoji">🖨️</div><div class="tile-label">Printer</div></a>
+    <a href="{{ route('employee.history') }}" class="simple-tile"><div class="tile-emoji">🧾</div><div class="tile-label">My Orders</div></a>
+    <a href="{{ route('employee.reports') }}" class="simple-tile"><div class="tile-emoji">📊</div><div class="tile-label">Reports</div></a>
   </div>
 
   <div class="today-strip">
@@ -174,7 +174,8 @@
       <a href="{{ route('employee.orders.create') }}" class="drawer-link">🛒 Take New Order</a>
       <a href="{{ route('employee.shops') }}" class="drawer-link">🏪 Retail Shops</a>
       <a href="{{ route('employee.collections') }}" class="drawer-link">💰 Collect Dues</a>
-      <a href="{{ route('employee.history') }}" class="drawer-link">🧾 My Bills</a>
+      <a href="{{ route('employee.history') }}" class="drawer-link">🧾 My Orders</a>
+      <a href="{{ route('employee.reports') }}" class="drawer-link">📊 Item Sales Report</a>
       <a href="{{ route('employee.printer') }}" class="drawer-link">🖨️ Printer Setup</a>
     </div>
     <div class="drawer-footer">

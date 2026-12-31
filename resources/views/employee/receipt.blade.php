@@ -44,10 +44,10 @@
     <div class="receipt-divider"></div>
     <div class="receipt-row"><span>Receipt:</span><strong>#{{ $order->receipt_no }}</strong></div>
     <div class="receipt-row"><span>Date:</span><span>{{ $order->created_at->format('d-M-Y H:i') }}</span></div>
-    <div class="receipt-row"><span>Emp:</span><span>{{ $order->employee->name }} ({{ $order->employee->emp_code }})</span></div>
+    <div class="receipt-row"><span>Emp:</span><span>{{ $order->employee->name }}</span></div>
     <div class="receipt-divider"></div>
     <div><strong>Shop:</strong> {{ $order->shop->name }}</div>
-    <div>{{ $order->shop->city }} • Ph: {{ $order->shop->phone }}</div>
+    <div>{{ $order->shop->city }}</div>
     @if ($order->shop->address)
       <div>{{ $order->shop->address }}</div>
     @endif
@@ -89,6 +89,15 @@
     <a href="{{ route('employee.orders.create') }}" class="btn btn-outline">+ New Order</a>
     <a href="{{ route('employee.home') }}" class="btn btn-soft">Back to Home</a>
   </div>
+  @if ($order->status !== 'Voided')
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <a href="{{ route('employee.orders.edit', $order) }}" class="btn btn-outline">✏️ Edit Order</a>
+      <form method="POST" action="{{ route('employee.orders.void', $order) }}" onsubmit="return confirm('Cancel this order?');">
+        @csrf
+        <button type="submit" class="btn btn-outline btn-block" style="border-color:var(--danger); color:var(--danger);">Cancel Order</button>
+      </form>
+    </div>
+  @endif
 </main>
 @endsection
 @push('scripts')
@@ -121,9 +130,9 @@
         'gstin' => $companySettings['gstin'] ?? '',
         'receiptNo' => $order->receipt_no,
         'date' => $order->created_at->format('d-M-Y H:i'),
-        'employee' => $order->employee->name . ' (' . $order->employee->emp_code . ')',
+        'employee' => $order->employee->name,
         'shopName' => $order->shop->name,
-        'shopMeta' => $order->shop->city . ' - Ph: ' . $order->shop->phone,
+        'shopMeta' => $order->shop->city,
         'shopAddress' => $order->shop->address ?? '',
         'items' => $order->items->map(fn ($item) => [
           'name' => $item->product_name,

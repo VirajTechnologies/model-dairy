@@ -54,6 +54,7 @@ class ReportController extends Controller
     private function build(string $tab, string $from, string $to): array
     {
         return match ($tab) {
+            'employee_product' => $this->employeeProductReport($from, $to),
             'product' => $this->productReport($from, $to),
             'shop' => $this->shopReport($from, $to),
             'date' => $this->dateReport($from, $to),
@@ -88,6 +89,35 @@ class ReportController extends Controller
         return [
             'filename' => 'employee-sales-report.csv',
             'headers' => ['Employee ID', 'Employee Name', 'Orders', 'Today Sales (₹)', 'Credit (₹)', 'Cash Collected (₹)', 'Period Sales (₹)'],
+            'rows' => $rows,
+        ];
+    }
+
+    private function employeeProductReport(string $from, string $to): array
+    {
+        $rows = OrderItem::query()
+            ->join('orders', 'orders.id', '=', 'order_items.order_id')
+            ->join('employees', 'employees.id', '=', 'orders.employee_id')
+            ->where('orders.status', 'Confirmed')
+            ->whereDate('orders.created_at', '>=', $from)
+            ->whereDate('orders.created_at', '<=', $to)
+            ->selectRaw('employees.name as employee_name, order_items.product_name, order_items.unit, SUM(order_items.qty) as qty_sold, SUM(order_items.amount) as total_amount')
+            ->groupBy('employees.id', 'employees.name', 'order_items.product_name', 'order_items.unit')
+            ->orderBy('employees.name')
+            ->orderBy('order_items.product_name')
+            ->get()
+            ->map(fn ($row) => [
+                $row->employee_name,
+                $row->product_name,
+                $row->unit,
+                (int) $row->qty_sold,
+                (float) $row->total_amount,
+            ])
+            ->all();
+
+        return [
+            'filename' => 'employee-product-sales-report.csv',
+            'headers' => ['Employee Name', 'Product Name', 'Unit', 'Qty Sold', 'Total Sales (₹)'],
             'rows' => $rows,
         ];
     }

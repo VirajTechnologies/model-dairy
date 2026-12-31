@@ -10,6 +10,7 @@ class Product extends Model
 {
     protected $fillable = [
         'sku',
+        'sort_order',
         'name',
         'category',
         'category_id',
@@ -25,6 +26,7 @@ class Product extends Model
     protected function casts(): array
     {
         return [
+            'sort_order' => 'integer',
             'mrp' => 'decimal:2',
             'price' => 'decimal:2',
         ];
