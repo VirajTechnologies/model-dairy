@@ -296,12 +296,15 @@
     document.getElementById('voidReceiptNo').value = receipt;
     new bootstrap.Modal(document.getElementById('voidModal')).show();
   };
-  const receiptCompany = @json([
-    'name' => $companySettings['company_name'] ?? "KP Vijaya Foods",
-    'tagline' => $companySettings['tagline'] ?? '',
-    'gstin' => $companySettings['gstin'] ?? '',
-    'footer' => $companySettings['footer_note'] ?? 'Thank you for your business!',
-  ]);
+  @php
+    $receiptCompany = [
+      'name' => $companySettings['company_name'] ?? 'KP Vijaya Foods',
+      'tagline' => $companySettings['tagline'] ?? '',
+      'gstin' => $companySettings['gstin'] ?? '',
+      'footer' => $companySettings['footer_note'] ?? 'Thank you for your business!',
+    ];
+  @endphp
+  const receiptCompany = @json($receiptCompany);
 
   window.printReceiptOnly = function () {
     const content = document.getElementById('receiptBody').innerHTML;

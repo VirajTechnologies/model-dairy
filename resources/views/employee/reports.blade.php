@@ -2,10 +2,10 @@
 @section('title', "Item Sales Report - Kotha's Phani")
 @push('styles')
 <style>
-  .filter-strip { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); }
+  .filter-strip { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--shadow); flex-shrink: 0; }
   .filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .filter-row-3 { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
-  .report-sheet { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
+  .report-sheet { background: #ffffff; border: 1px solid var(--border); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); flex-shrink: 0; }
   .report-head { display: grid; grid-template-columns: 1fr 56px 76px; padding: 10px 12px; font-size: 12px; font-weight: 800; color: var(--text); border-bottom: 1px solid var(--border); background: #f8fafc; }
   .cat-bar { display: grid; grid-template-columns: 1fr 56px 76px; align-items: center; padding: 10px 12px; background: #f8fafc; border-bottom: 1px solid var(--border); cursor: pointer; font-weight: 800; font-size: 13px; }
   .cat-toggle { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 6px; background: #e2e8f0; font-size: 11px; margin-right: 6px; transition: transform 0.2s ease; }
