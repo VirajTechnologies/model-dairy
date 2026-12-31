@@ -1,7 +1,14 @@
 @extends('layouts.admin')
 @section('title', 'Orders & Receipts')
 @section('page', 'orders')
-@push('head') @include('admin.partials.datatables') @endpush
+@push('head')
+@include('admin.partials.datatables')
+<style>
+  .rc-center { text-align: center; }
+  .rc-divider { border-top: 1px dashed #cbd5e1; margin: 6px 0; }
+  .rc-row { display: flex; justify-content: space-between; gap: 6px; }
+</style>
+@endpush
 @section('content')
 <div class="row">
     <div class="col-12">
@@ -149,7 +156,7 @@
         <div class="modal-content">
             <div class="modal-header"><h5 class="modal-title">Thermal Receipt Copy</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
             <div class="modal-body"><div id="receiptBody" class="receipt-preview"></div></div>
-            <div class="modal-footer"><button class="btn btn-primary btn-icon" title="Print" aria-label="Print" onclick="window.print()"><i class="ri-printer-line"></i></button><button class="btn btn-light" data-bs-dismiss="modal">Close</button></div>
+            <div class="modal-footer"><button type="button" class="btn btn-primary btn-icon" title="Print" aria-label="Print" onclick="printReceiptOnly()"><i class="ri-printer-line"></i></button><button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button></div>
         </div>
     </div>
 </div>
@@ -289,18 +296,90 @@
     document.getElementById('voidReceiptNo').value = receipt;
     new bootstrap.Modal(document.getElementById('voidModal')).show();
   };
+  const receiptCompany = @json([
+    'name' => $companySettings['company_name'] ?? "KP Vijaya Foods",
+    'tagline' => $companySettings['tagline'] ?? '',
+    'gstin' => $companySettings['gstin'] ?? '',
+    'footer' => $companySettings['footer_note'] ?? 'Thank you for your business!',
+  ]);
+
+  window.printReceiptOnly = function () {
+    const content = document.getElementById('receiptBody').innerHTML;
+    const frame = document.createElement('iframe');
+    frame.style.position = 'fixed';
+    frame.style.right = '0';
+    frame.style.bottom = '0';
+    frame.style.width = '0';
+    frame.style.height = '0';
+    frame.style.border = '0';
+    document.body.appendChild(frame);
+
+    const doc = frame.contentWindow.document;
+    doc.open();
+    doc.write(
+      '<!DOCTYPE html><html><head><meta charset="utf-8"><title>Receipt</title>' +
+      '<style>' +
+      '@page { margin: 4mm; }' +
+      'body { font-family: "Courier New", Courier, monospace; font-size: 12px; color: #000; margin: 0; padding: 4px; width: 58mm; }' +
+      '.rc-center { text-align: center; }' +
+      '.rc-divider { border-top: 1px dashed #000; margin: 6px 0; }' +
+      '.rc-row { display: flex; justify-content: space-between; gap: 6px; }' +
+      '</style></head><body>' + content + '</body></html>'
+    );
+    doc.close();
+
+    frame.contentWindow.focus();
+    setTimeout(() => {
+      frame.contentWindow.print();
+      setTimeout(() => frame.remove(), 1000);
+    }, 150);
+  };
+
   window.viewReceipt = function (o) {
     const items = (o.items || []).map(function (item) {
-      return '<div>' + escapeHtml(item.product_name) + ' x ' + escapeHtml(item.qty) + ' ... ' + formatINR(item.amount) + '</div>';
+      return '<div class="rc-row">' +
+        '<span style="flex:2;">' + escapeHtml(item.product_name) + '</span>' +
+        '<span style="width:28px; text-align:right;">' + escapeHtml(item.qty) + '</span>' +
+        '<span style="width:38px; text-align:right;">' + escapeHtml(parseInt(item.rate, 10)) + '</span>' +
+        '<span style="width:48px; text-align:right;">' + escapeHtml(parseInt(item.amount, 10)) + '</span>' +
+        '</div>';
     }).join('');
+    const dt = o.created_at ? String(o.created_at).replace('T', ' ').slice(0, 16) : '';
+    const shopName = o.shop ? o.shop.name : (o.shop_name || '');
+    const shopCity = o.shop && o.shop.city ? o.shop.city : '';
+    const empName = o.employee ? o.employee.name : (o.employee_name || '');
+
     document.getElementById('receiptBody').innerHTML =
-      '<div class="text-center"><strong>KOTHA\'S PHANI</strong><br/>It\'s A Brand • Field Distribution<br/>------------------------------</div>' +
-      '<div>Receipt: <strong>' + escapeHtml(o.receipt_no) + '</strong></div>' +
-      '<div>Shop: ' + escapeHtml(o.shop ? o.shop.name : (o.shop_name || '')) + '</div>' +
-      '<div>Employee: ' + escapeHtml(o.employee ? o.employee.name : (o.employee_name || '')) + '</div>' +
-      '<div>------------------------------</div>' + items +
-      '<div>------------------------------</div>' +
-      '<div><strong>TOTAL (' + escapeHtml(o.payment_mode) + '): ' + formatINR(o.total) + '</strong></div>';
+      '<div class="rc-center text-center">' +
+        '<div style="font-size:15px; font-weight:800;">' + escapeHtml(receiptCompany.name) + '</div>' +
+        (receiptCompany.tagline ? '<div>' + escapeHtml(receiptCompany.tagline) + '</div>' : '') +
+        (receiptCompany.gstin ? '<div>GSTIN: ' + escapeHtml(receiptCompany.gstin) + '</div>' : '') +
+      '</div>' +
+      '<div class="rc-divider"></div>' +
+      '<div class="rc-row d-flex justify-content-between"><span>Receipt:</span><strong>#' + escapeHtml(o.receipt_no) + '</strong></div>' +
+      '<div class="rc-row d-flex justify-content-between"><span>Date:</span><span>' + escapeHtml(dt) + '</span></div>' +
+      '<div class="rc-row d-flex justify-content-between"><span>Emp:</span><span>' + escapeHtml(empName) + '</span></div>' +
+      '<div class="rc-divider"></div>' +
+      '<div><strong>Shop:</strong> ' + escapeHtml(shopName) + '</div>' +
+      (shopCity ? '<div>' + escapeHtml(shopCity) + '</div>' : '') +
+      '<div class="rc-divider"></div>' +
+      '<div class="rc-row d-flex justify-content-between" style="font-weight:700;">' +
+        '<span style="flex:2;">Item</span>' +
+        '<span style="width:28px; text-align:right;">Qty</span>' +
+        '<span style="width:38px; text-align:right;">Rate</span>' +
+        '<span style="width:48px; text-align:right;">Amt</span>' +
+      '</div>' +
+      '<div class="rc-divider"></div>' +
+      items +
+      '<div class="rc-divider"></div>' +
+      '<div class="rc-row d-flex justify-content-between"><span>Total Units:</span><span>' + escapeHtml(o.units_count ?? '') + '</span></div>' +
+      '<div class="rc-row d-flex justify-content-between" style="font-size:14px; font-weight:800; margin-top:4px;"><span>GRAND TOTAL:</span><span>' + formatINR(o.total) + '</span></div>' +
+      '<div class="rc-divider"></div>' +
+      '<div class="rc-center text-center">' +
+        '<div>Payment Mode: ' + escapeHtml(String(o.payment_mode || '').toUpperCase()) + '</div>' +
+        (o.status === 'Voided' ? '<div>VOIDED</div>' : '') +
+        (receiptCompany.footer ? '<div>' + escapeHtml(receiptCompany.footer) + '</div>' : '') +
+      '</div>';
     new bootstrap.Modal(document.getElementById('receiptModal')).show();
   };
 </script>
