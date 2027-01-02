@@ -24,7 +24,7 @@ class OrderController extends Controller
     public function create(Request $request): View|RedirectResponse
     {
         $employee = auth('employee')->user();
-        $shops = Shop::query()->orderBy('name')->get();
+        $shops = Shop::query()->visibleToEmployee($employee->id)->orderBy('name')->get();
 
         if ($shops->isEmpty()) {
             return redirect()->route('employee.shops', ['new' => 1])
@@ -75,7 +75,9 @@ class OrderController extends Controller
             'qty.*' => ['nullable', 'integer', 'min:0'],
         ]);
 
+        $employee = auth('employee')->user();
         $shop = Shop::query()->whereKey($data['shop_id'])->firstOrFail();
+        abort_unless($shop->isVisibleToEmployee($employee->id), 403);
         $this->cart->putItems($shop->id, $data['qty'] ?? []);
 
         if (empty($this->cart->get()['items'])) {
@@ -93,6 +95,8 @@ class OrderController extends Controller
         if (! $shop) {
             return redirect()->route('employee.orders.create');
         }
+
+        abort_unless($shop->isVisibleToEmployee($employee->id), 403);
 
         $summary = $this->cart->summary($shop);
         if ($summary['items_count'] === 0) {
@@ -124,6 +128,8 @@ class OrderController extends Controller
         if (! $shop) {
             return redirect()->route('employee.orders.create');
         }
+
+        abort_unless($shop->isVisibleToEmployee($employee->id), 403);
 
         $summary = $this->cart->summary($shop);
         if ($summary['items_count'] === 0) {
@@ -323,9 +329,15 @@ class OrderController extends Controller
     public function history(Request $request): View
     {
         $employee = auth('employee')->user();
+        $now = now();
+        $from = $now->day <= 10
+            ? $now->copy()->subMonthNoOverflow()->startOfMonth()
+            : $now->copy()->startOfMonth();
+        $to = $now->copy()->endOfDay();
+
         $orders = $employee->orders()
             ->with(['shop', 'items'])
-            ->whereDate('created_at', today())
+            ->whereBetween('created_at', [$from, $to])
             ->latest()
             ->get();
 
@@ -333,6 +345,8 @@ class OrderController extends Controller
             'employee' => $employee,
             'orders' => $orders,
             'shopFilter' => $request->string('shop')->toString(),
+            'historyFrom' => $from,
+            'historyTo' => $to,
         ]);
     }
 

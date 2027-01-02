@@ -29,6 +29,7 @@ Route::middleware('employee')->group(function () {
     Route::get('/home', HomeController::class)->name('employee.home');
     Route::get('/shops', [EmployeeShopController::class, 'index'])->name('employee.shops');
     Route::post('/shops', [EmployeeShopController::class, 'store'])->name('employee.shops.store');
+    Route::put('/shops/{shop}', [EmployeeShopController::class, 'update'])->name('employee.shops.update');
     Route::get('/collections', [EmployeeCollectionController::class, 'index'])->name('employee.collections');
     Route::post('/collections/{shop}', [EmployeeCollectionController::class, 'store'])->name('employee.collections.store');
     Route::get('/orders/create', [EmployeeOrderController::class, 'create'])->name('employee.orders.create');

@@ -18,8 +18,8 @@
   <div class="app-bar-left">
     <a href="{{ route('employee.home') }}" class="back-btn">←</a>
     <div>
-      <div class="app-title">Today's Orders</div>
-      <div class="app-subtitle">{{ now()->format('d M Y') }} • Transactions &amp; Reprints</div>
+      <div class="app-title">Order History</div>
+      <div class="app-subtitle">{{ $historyFrom->format('d M Y') }} – {{ $historyTo->format('d M Y') }} • Transactions &amp; Reprints</div>
     </div>
   </div>
   <a href="{{ route('employee.printer') }}" class="printer-pill"><span class="printer-dot"></span>MTP-II</a>
@@ -77,7 +77,7 @@
       </div>
     @empty
       <div class="card" style="text-align:center; color:var(--text-muted); font-size:13px;">
-        No orders placed today.
+        No orders in this period.
       </div>
     @endforelse
   </div>

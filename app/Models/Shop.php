@@ -35,6 +35,18 @@ class Shop extends Model
         return $this->belongsTo(Employee::class);
     }
 
+    public function scopeVisibleToEmployee(Builder $query, int $employeeId): Builder
+    {
+        return $query->where(function (Builder $shops) use ($employeeId) {
+            $shops->whereNull('employee_id')->orWhere('employee_id', $employeeId);
+        });
+    }
+
+    public function isVisibleToEmployee(int $employeeId): bool
+    {
+        return $this->employee_id === null || (int) $this->employee_id === $employeeId;
+    }
+
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);

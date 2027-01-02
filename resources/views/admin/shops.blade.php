@@ -32,7 +32,7 @@
         </div>
         <div class="table-responsive">
             <table id="shopTable" class="table table-bordered table-striped align-middle w-100">
-                <thead><tr><th>Shop ID</th><th>Shop Name & Owner</th><th>City & Address</th><th>Orders</th><th>Total Purchases</th></tr></thead>
+                <thead><tr><th>Shop ID</th><th>Shop Name & Owner</th><th>City & Address</th><th>Registered By</th><th>Orders</th><th>Total Purchases</th></tr></thead>
                 <tbody></tbody>
             </table>
         </div>
@@ -75,6 +75,11 @@
       { data: 'city', render: function (data, type, row) {
           if (type !== 'display') return data;
           return '<strong>' + escapeHtml(data) + '</strong><div class="text-muted fs-12">' + escapeHtml(row.address) + '</div>';
+        } },
+      { data: 'employee.name', defaultContent: '—', render: function (data, type, row) {
+          if (type !== 'display') return data || '';
+          if (!row.employee) return '<span class="text-muted">—</span>';
+          return '<strong>' + escapeHtml(row.employee.name) + '</strong><div class="text-muted fs-12">' + escapeHtml(row.employee.emp_code) + '</div>';
         } },
       { data: 'orders_count', searchable: false, defaultContent: '0' },
       { data: 'total_spend', searchable: false, defaultContent: '0', render: function (data, type) { return type === 'display' ? '<strong>' + formatINR(data || 0) + '</strong>' : (data || 0); } }

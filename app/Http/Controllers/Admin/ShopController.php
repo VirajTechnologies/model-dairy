@@ -24,6 +24,7 @@ class ShopController extends Controller
     public function data(Request $request): JsonResponse
     {
         $query = Shop::query()
+            ->with('employee:id,name,emp_code')
             ->withCount(['orders as orders_count' => fn ($orders) => $orders->where('status', 'Confirmed')])
             ->withSum(['orders as total_spend' => fn ($orders) => $orders->where('status', 'Confirmed')], 'total');
 

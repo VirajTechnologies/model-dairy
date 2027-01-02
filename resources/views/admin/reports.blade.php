@@ -9,7 +9,7 @@
             <h4 class="mb-sm-0">Reports & Sales Analytics</h4>
             <div class="d-flex gap-2">
                 <button class="btn btn-soft-secondary btn-icon" title="Print / PDF" aria-label="Print / PDF" onclick="window.print()"><i class="ri-printer-line"></i></button>
-                <a class="btn btn-success" href="{{ route('admin.reports.export', ['tab' => $tab, 'from' => $from, 'to' => $to]) }}">Download Excel (.csv)</a>
+                <a class="btn btn-success" href="{{ route('admin.reports.export', array_filter(['tab' => $tab, 'from' => $from, 'to' => $to, 'employee_id' => $employeeId])) }}">Download Excel (.csv)</a>
             </div>
         </div>
     </div>
@@ -19,7 +19,7 @@
         <ul class="nav nav-tabs-custom card-header-tabs">
             @foreach (['employee' => 'Employee-wise', 'employee_product' => 'Item wise Sales Report', 'product' => 'Product-wise', 'shop' => 'Shop-wise', 'date' => 'Date-wise', 'payment' => 'Payment Mode'] as $key => $label)
                 <li class="nav-item">
-                    <a class="nav-link {{ $tab === $key ? 'active' : '' }}" href="{{ route('admin.reports', ['tab' => $key, 'from' => $from, 'to' => $to]) }}">{{ $label }}</a>
+                    <a class="nav-link {{ $tab === $key ? 'active' : '' }}" href="{{ route('admin.reports', array_filter(['tab' => $key, 'from' => $from, 'to' => $to, 'employee_id' => $employeeId])) }}">{{ $label }}</a>
                 </li>
             @endforeach
         </ul>
@@ -37,6 +37,12 @@
             <input type="date" id="fromDate" name="from" class="form-control" value="{{ $from }}" style="max-width:180px;" />
             <span class="text-muted">to</span>
             <input type="date" id="toDate" name="to" class="form-control" value="{{ $to }}" style="max-width:180px;" />
+            <select id="employeeFilter" name="employee_id" class="form-select" style="max-width:240px;">
+                <option value="">All Employees</option>
+                @foreach ($employees as $employee)
+                    <option value="{{ $employee->id }}" @selected((int) $employeeId === (int) $employee->id)>{{ $employee->name }}</option>
+                @endforeach
+            </select>
             <button class="btn btn-primary" type="submit">Apply</button>
         </form>
         <div class="table-responsive">

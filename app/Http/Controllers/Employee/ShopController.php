@@ -15,6 +15,8 @@ class ShopController extends Controller
     {
         $employee = auth('employee')->user();
         $shops = Shop::query()
+            ->visibleToEmployee($employee->id)
+            ->with('employee:id,username,name')
             ->with(['orders' => fn ($q) => $q->where('status', 'Confirmed')->where('employee_id', $employee->id)->latest()])
             ->orderBy('name')
             ->get()
@@ -32,6 +34,7 @@ class ShopController extends Controller
             'employee' => $employee,
             'shops' => $shops,
             'openRegister' => $request->boolean('new'),
+            'openEditShopId' => old('editing_shop_id'),
         ]);
     }
 
@@ -54,6 +57,7 @@ class ShopController extends Controller
             'phone' => digits_only($data['phone']) ?: $data['phone'],
             'city' => $data['city'],
             'address' => $data['address'],
+            'employee_id' => $employee->id,
         ]);
 
         AuditLog::record('Registered Shop', $shop->shop_code, $shop->name, $employee->name);
@@ -61,5 +65,40 @@ class ShopController extends Controller
         return redirect()
             ->route('employee.orders.create', ['shop_id' => $shop->id])
             ->with('success', 'Shop registered successfully!');
+    }
+
+    public function update(Request $request, Shop $shop): RedirectResponse
+    {
+        $employee = auth('employee')->user();
+        abort_unless($shop->isVisibleToEmployee($employee->id), 403);
+        abort_if($shop->employee_id, 403);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'owner' => ['required', 'string', 'max:120'],
+            'phone' => ['required', 'string', 'max:20'],
+            'city' => ['required', 'string', 'max:120'],
+            'address' => ['required', 'string', 'max:500'],
+        ]);
+
+        $shop->fill([
+            'name' => $data['name'],
+            'owner' => $data['owner'],
+            'phone' => digits_only($data['phone']) ?: $data['phone'],
+            'city' => $data['city'],
+            'address' => $data['address'],
+        ]);
+
+        if (! $shop->employee_id) {
+            $shop->employee_id = $employee->id;
+        }
+
+        $shop->save();
+
+        AuditLog::record('Updated Shop', $shop->shop_code, $shop->name, $employee->name);
+
+        return redirect()
+            ->route('employee.shops')
+            ->with('success', 'Shop updated successfully!');
     }
 }

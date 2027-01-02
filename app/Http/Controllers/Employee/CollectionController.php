@@ -16,7 +16,7 @@ class CollectionController extends Controller
     public function index(): View
     {
         $employee = auth('employee')->user();
-        $shops = Shop::query()->where('credit_due', '>', 0)->orderByDesc('credit_due')->get();
+        $shops = Shop::query()->visibleToEmployee($employee->id)->where('credit_due', '>', 0)->orderByDesc('credit_due')->get();
 
         return view('employee.collections', [
             'employee' => $employee,
@@ -28,6 +28,7 @@ class CollectionController extends Controller
     public function store(Request $request, Shop $shop): RedirectResponse
     {
         $employee = auth('employee')->user();
+        abort_unless($shop->isVisibleToEmployee($employee->id), 403);
         $data = $request->validate([
             'amount' => ['required', 'numeric', 'min:1'],
             'payment_mode' => ['required', 'in:Cash,UPI'],

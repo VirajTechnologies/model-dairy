@@ -24,7 +24,7 @@
       <div style="flex:1;">
         <div style="font-size:15px; font-weight:800;">{{ $employee->name }}</div>
         <div style="font-size:12px; color:var(--text-muted);">ID: {{ $employee->emp_code }} • +91 {{ $employee->phone }}</div>
-        <div style="font-size:12px; color:var(--primary); font-weight:600;">{{ \App\Models\Shop::query()->count() }} shops available</div>
+        <div style="font-size:12px; color:var(--primary); font-weight:600;">{{ \App\Models\Shop::query()->visibleToEmployee($employee->id)->count() }} shops available</div>
       </div>
     </div>
   </div>

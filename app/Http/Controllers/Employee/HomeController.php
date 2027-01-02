@@ -41,7 +41,7 @@ class HomeController extends Controller
             'Credit' => (float) $todayOrders->where('payment_mode', 'Credit')->sum('total'),
         ];
 
-        $shops = Shop::query()->orderBy('name')->get();
+        $shops = Shop::query()->visibleToEmployee($employee->id)->orderBy('name')->get();
         $visitedToday = $todayOrders->pluck('shop_id')->unique()->count();
 
         return view('employee.home', [

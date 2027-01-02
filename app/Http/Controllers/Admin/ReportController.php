@@ -16,16 +16,17 @@ class ReportController extends Controller
 {
     public function index(Request $request): View
     {
-        [$from, $to, $tab] = $this->range($request);
-        $report = $this->build($tab, $from, $to);
+        [$from, $to, $tab, $employeeId] = $this->range($request);
+        $report = $this->build($tab, $from, $to, $employeeId);
+        $employees = Employee::query()->orderBy('name')->get(['id', 'name', 'emp_code']);
 
-        return view('admin.reports', compact('from', 'to', 'tab', 'report'));
+        return view('admin.reports', compact('from', 'to', 'tab', 'report', 'employees', 'employeeId'));
     }
 
     public function export(Request $request): StreamedResponse
     {
-        [$from, $to, $tab] = $this->range($request);
-        $report = $this->build($tab, $from, $to);
+        [$from, $to, $tab, $employeeId] = $this->range($request);
+        $report = $this->build($tab, $from, $to, $employeeId);
 
         return response()->streamDownload(function () use ($report) {
             $out = fopen('php://output', 'w');
@@ -42,30 +43,43 @@ class ReportController extends Controller
         $from = $request->date('from')?->toDateString() ?: today()->toDateString();
         $to = $request->date('to')?->toDateString() ?: today()->toDateString();
         $tab = $request->string('tab')->toString() ?: 'employee';
+        $employeeId = $request->integer('employee_id') ?: null;
 
-        return [$from, $to, $tab];
+        if ($employeeId && ! Employee::query()->whereKey($employeeId)->exists()) {
+            $employeeId = null;
+        }
+
+        return [$from, $to, $tab, $employeeId];
     }
 
-    private function confirmed($from, $to)
+    private function confirmed($from, $to, $employeeId = null)
     {
-        return Order::query()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
+        return Order::query()
+            ->where('status', 'Confirmed')
+            ->whereDate('created_at', '>=', $from)
+            ->whereDate('created_at', '<=', $to)
+            ->when($employeeId, fn ($query) => $query->where('employee_id', $employeeId));
     }
 
-    private function build(string $tab, string $from, string $to): array
+    private function build(string $tab, string $from, string $to, ?int $employeeId): array
     {
         return match ($tab) {
-            'employee_product' => $this->employeeProductReport($from, $to),
-            'product' => $this->productReport($from, $to),
-            'shop' => $this->shopReport($from, $to),
-            'date' => $this->dateReport($from, $to),
-            'payment' => $this->paymentReport($from, $to),
-            default => $this->employeeReport($from, $to),
+            'employee_product' => $this->employeeProductReport($from, $to, $employeeId),
+            'product' => $this->productReport($from, $to, $employeeId),
+            'shop' => $this->shopReport($from, $to, $employeeId),
+            'date' => $this->dateReport($from, $to, $employeeId),
+            'payment' => $this->paymentReport($from, $to, $employeeId),
+            default => $this->employeeReport($from, $to, $employeeId),
         };
     }
 
-    private function employeeReport(string $from, string $to): array
+    private function employeeReport(string $from, string $to, ?int $employeeId): array
     {
-        $rows = Employee::query()->orderBy('emp_code')->get()->map(function (Employee $employee) use ($from, $to) {
+        $rows = Employee::query()
+            ->when($employeeId, fn ($query) => $query->whereKey($employeeId))
+            ->orderBy('emp_code')
+            ->get()
+            ->map(function (Employee $employee) use ($from, $to) {
             $orders = $employee->orders()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
             $creditSales = (float) (clone $orders)->where('payment_mode', 'Credit')->sum('total');
             $cashOrders = (float) (clone $orders)->where('payment_mode', 'Cash')->sum('total');
@@ -93,7 +107,7 @@ class ReportController extends Controller
         ];
     }
 
-    private function employeeProductReport(string $from, string $to): array
+    private function employeeProductReport(string $from, string $to, ?int $employeeId): array
     {
         $rows = OrderItem::query()
             ->join('orders', 'orders.id', '=', 'order_items.order_id')
@@ -101,6 +115,7 @@ class ReportController extends Controller
             ->where('orders.status', 'Confirmed')
             ->whereDate('orders.created_at', '>=', $from)
             ->whereDate('orders.created_at', '<=', $to)
+            ->when($employeeId, fn ($query) => $query->where('orders.employee_id', $employeeId))
             ->selectRaw('employees.name as employee_name, order_items.product_name, order_items.unit, SUM(order_items.qty) as qty_sold, SUM(order_items.amount) as total_amount')
             ->groupBy('employees.id', 'employees.name', 'order_items.product_name', 'order_items.unit')
             ->orderBy('employees.name')
@@ -122,11 +137,11 @@ class ReportController extends Controller
         ];
     }
 
-    private function productReport(string $from, string $to): array
+    private function productReport(string $from, string $to, ?int $employeeId): array
     {
         $sold = OrderItem::query()
             ->selectRaw('product_id, SUM(qty) as qty_sold, SUM(amount) as revenue')
-            ->whereHas('order', fn ($q) => $q->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to))
+            ->whereHas('order', fn ($q) => $q->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to)->when($employeeId, fn ($orders) => $orders->where('employee_id', $employeeId)))
             ->groupBy('product_id')
             ->get()
             ->keyBy('product_id');
@@ -159,10 +174,14 @@ class ReportController extends Controller
         ];
     }
 
-    private function shopReport(string $from, string $to): array
+    private function shopReport(string $from, string $to, ?int $employeeId): array
     {
-        $rows = Shop::query()->orderBy('shop_code')->get()->map(function (Shop $shop) use ($from, $to) {
-            $orders = $shop->orders()->where('status', 'Confirmed')->whereDate('created_at', '>=', $from)->whereDate('created_at', '<=', $to);
+        $rows = Shop::query()->orderBy('shop_code')->get()->map(function (Shop $shop) use ($from, $to, $employeeId) {
+            $orders = $shop->orders()
+                ->where('status', 'Confirmed')
+                ->whereDate('created_at', '>=', $from)
+                ->whereDate('created_at', '<=', $to)
+                ->when($employeeId, fn ($query) => $query->where('employee_id', $employeeId));
 
             return [
                 $shop->shop_code,
@@ -180,9 +199,9 @@ class ReportController extends Controller
         ];
     }
 
-    private function dateReport(string $from, string $to): array
+    private function dateReport(string $from, string $to, ?int $employeeId): array
     {
-        $rows = $this->confirmed($from, $to)
+        $rows = $this->confirmed($from, $to, $employeeId)
             ->selectRaw('DATE(created_at) as day, COUNT(*) as orders_count, COUNT(DISTINCT employee_id) as employees_count, SUM(total) as gross')
             ->groupBy('day')
             ->orderBy('day')
@@ -197,10 +216,10 @@ class ReportController extends Controller
         ];
     }
 
-    private function paymentReport(string $from, string $to): array
+    private function paymentReport(string $from, string $to, ?int $employeeId): array
     {
-        $total = (float) $this->confirmed($from, $to)->sum('total');
-        $rows = $this->confirmed($from, $to)
+        $total = (float) $this->confirmed($from, $to, $employeeId)->sum('total');
+        $rows = $this->confirmed($from, $to, $employeeId)
             ->selectRaw('payment_mode, COUNT(*) as orders_count, SUM(total) as amount')
             ->groupBy('payment_mode')
             ->get()
